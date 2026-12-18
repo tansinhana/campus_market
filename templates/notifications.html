@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的通知 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-notifications">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page notifications-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>NOTIFICATIONS</p>
+                    <h1>我的通知</h1>
+                    <p class="page-lead">你收藏的在售商品有新评论时，会在这里收到提醒。</p>
+                </div>
+                <a class="btn btn-primary btn-back-home" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回首页</a>
+            </div>
+
+            <section class="market-panel notifications-panel" aria-labelledby="notifications-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">MESSAGE CENTER</p>
+                        <h2 id="notifications-title">通知列表</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ notifications|length }}</strong> 条 · 未读 <strong>{{ unread_count }}</strong> 条</p>
+                </div>
+
+                {% if notifications %}
+                    {% if unread_count %}
+                        <div class="notification-toolbar">
+                            <form class="inline-form" method="post" action="{{ url_for('read_all_notifications') }}">
+                                <button class="btn btn-soft btn-small" type="submit">全部标为已读</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                    <ul class="notification-list">
+                        {% for notification in notifications %}
+                            {% set is_unread = not notification.is_read %}
+                            <li class="notification-item{% if is_unread %} is-unread{% endif %}">
+                                <div class="notification-main">
+                                    <div class="notification-head">
+                                        <strong class="notification-title">{{ notification.title }}</strong>
+                                        {% if is_unread %}
+                                            <span class="role-badge role-admin">未读</span>
+                                        {% else %}
+                                            <span class="role-badge role-member">已读</span>
+                                        {% endif %}
+                                        <time>{{ notification.created_at.strftime('%Y-%m-%d %H:%M') if notification.created_at else '' }}</time>
+                                    </div>
+                                    <p class="notification-content">{{ notification.content }}</p>
+                                </div>
+                                <div class="notification-actions">
+                                    {% if is_unread %}
+                                        <form class="inline-form" method="post" action="{{ url_for('read_notification', notification_id=notification.id) }}">
+                                            {% if notification.link_url %}
+                                                <input type="hidden" name="next" value="{{ notification.link_url }}">
+                                                <button class="btn btn-primary btn-xs" type="submit">查看并标为已读</button>
+                                            {% else %}
+                                                <button class="btn btn-primary btn-xs" type="submit">标为已读</button>
+                                            {% endif %}
+                                        </form>
+                                        {% if notification.link_url %}
+                                            <form class="inline-form" method="post" action="{{ url_for('read_notification', notification_id=notification.id) }}">
+                                                <input type="hidden" name="next" value="{{ url_for('notifications') }}">
+                                                <button class="btn btn-ghost btn-xs" type="submit">仅标为已读</button>
+                                            </form>
+                                        {% endif %}
+                                    {% elif notification.link_url %}
+                                        <a class="btn btn-soft btn-xs" href="{{ notification.link_url }}">查看详情</a>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>只有收藏了该物品、且评论发布时物品仍为在售且有库存，才会收到通知；评论者本人不会收到自己发出的通知。</p>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">信</span>
+                        <h3>暂时没有通知</h3>
+                        <p>收藏心仪的物品后，若它在售且有了新评论，你会在这里收到提醒。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('index') }}">去逛物品集市</a>
+                            <a class="btn btn-ghost" href="{{ url_for('favorites') }}">查看我的收藏</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

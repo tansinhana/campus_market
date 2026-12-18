@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园公告 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-announcements">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page announcements-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>CAMPUS NOTICE BOARD</p>
+                    <h1>校园公告</h1>
+                    <p class="page-lead">这里是管理员发布的校园集市公告与通知，所有已发布的公告都按发布时间倒序排列。</p>
+                </div>
+                <a class="btn btn-primary btn-back-home" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回首页</a>
+            </div>
+
+            {% if announcements %}
+                <div class="announcement-list" aria-label="已发布公告列表">
+                    {% for announcement in announcements %}
+                        <article class="announcement-card">
+                            <header class="announcement-card-head">
+                                <div class="announcement-card-title-row">
+                                    <span class="announcement-card-mark" aria-hidden="true">告</span>
+                                    <h2>{{ announcement.title }}</h2>
+                                </div>
+                                <div class="announcement-card-meta">
+                                    <span class="status-badge status-on"><i aria-hidden="true"></i>已发布</span>
+                                    <time datetime="{{ announcement.created_at.strftime('%Y-%m-%dT%H:%M') if announcement.created_at else '' }}">发布时间：{{ announcement.created_at.strftime('%Y-%m-%d %H:%M') if announcement.created_at else '—' }}</time>
+                                </div>
+                            </header>
+                            <div class="announcement-card-content">{{ announcement.content }}</div>
+                            <footer class="announcement-card-foot">
+                                <span>发布人：{{ announcement.creator_name }}</span>
+                                {% if announcement.updated_at and announcement.created_at and announcement.updated_at != announcement.created_at %}
+                                    <span>最后更新：{{ announcement.updated_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                {% endif %}
+                            </footer>
+                        </article>
+                    {% endfor %}
+                </div>
+                <p class="table-footnote announcements-footnote"><span aria-hidden="true">i</span>仅展示管理员已发布的公告；隐藏或删除的公告不会在这里显示。</p>
+            {% else %}
+                <section class="market-panel">
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">告</span>
+                        <h3>暂时没有已发布的公告</h3>
+                        <p>管理员发布公告后，会在这里第一时间展示给所有同学。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('index') }}">返回首页逛逛</a>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

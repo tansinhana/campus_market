@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>收入支出 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-wallet">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page wallet-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>INCOME &amp; EXPENSE</p>
+                    <h1>收入支出</h1>
+                    <p class="page-lead">只统计“交易成功”的订单：买家总支出、卖家总收入一目了然；待付款、待卖家确认、已失效、已拒绝的订单不计入实际收支。</p>
+                </div>
+                <a class="btn btn-primary btn-back-home" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回首页</a>
+            </div>
+
+            <section class="wallet-summary" aria-label="收入支出概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">支</span>
+                    <div>
+                        <span class="summary-label">买家总支出</span>
+                        <strong><small class="currency">¥</small>{{ '%.2f'|format(total_expense) }}</strong>
+                        <p class="summary-note">我作为买家，交易成功订单的总价</p>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">收</span>
+                    <div>
+                        <span class="summary-label">卖家总收入</span>
+                        <strong><small class="currency">¥</small>{{ '%.2f'|format(total_income) }}</strong>
+                        <p class="summary-note">我发布的物品，交易成功订单的总价</p>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">成</span>
+                    <div>
+                        <span class="summary-label">已成交订单</span>
+                        <strong>{{ success_count }}<small> 笔</small></strong>
+                        <p class="summary-note">状态为“交易成功”，已计入收支</p>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-wait" aria-hidden="true">未</span>
+                    <div>
+                        <span class="summary-label">未计入收支</span>
+                        <strong>{{ pending_count }}<small> 笔</small></strong>
+                        <p class="summary-note">待付款 / 待确认 / 已失效 / 已拒绝，{{ '%.2f'|format(pending_amount) }} 元不计入</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel wallet-panel" aria-labelledby="wallet-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">TRANSACTION LEDGER</p>
+                        <h2 id="wallet-title">收支订单明细</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ orders|length }}</strong> 笔相关订单</p>
+                </div>
+
+                {% if orders %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="收入支出订单明细，可左右滚动查看全部列">
+                        <table class="data-table orders-table wallet-table">
+                            <caption class="sr-only">收入支出订单明细，包含订单号、交易类型、物品名称、交易对方、数量、金额、状态、下单时间和是否计入收支</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">订单号</th>
+                                    <th scope="col">交易类型</th>
+                                    <th scope="col">物品名称</th>
+                                    <th scope="col">交易对方</th>
+                                    <th scope="col">数量</th>
+                                    <th scope="col">金额</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">下单时间</th>
+                                    <th scope="col">计入收支</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                    <tr>
+                                        <td><span class="order-no">#{{ order.id }}</span></td>
+                                        <td><span class="order-role role-{{ order.role }}">{{ order.role_label }}</span></td>
+                                        <td class="order-item-cell">
+                                            <div class="order-item-wrap">
+                                                {% if order.item_image_path %}
+                                                    <img class="order-thumb" src="{{ url_for('static', filename=order.item_image_path) }}" alt="" loading="lazy">
+                                                {% else %}
+                                                    <span class="order-thumb order-thumb-empty" aria-hidden="true">无图</span>
+                                                {% endif %}
+                                                <div class="order-item-text">
+                                                    <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=order.item_id) }}">{{ order.item_title }}</a>
+                                                    <span class="item-id">物品编号 #{{ order.item_id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="seller-cell">{{ order.counterparty_name }}</td>
+                                        <td><span class="quantity-chip">{{ order.quantity }} 件</span></td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(order.total_price) }}</td>
+                                        <td>
+                                            {% if order.order_status == '待付款' %}
+                                                <span class="status-badge status-pending"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '待卖家确认' %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '交易成功' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '已拒绝' %}
+                                                <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ order.order_time.strftime('%Y-%m-%d %H:%M') if order.order_time else '—' }}</td>
+                                        <td>
+                                            {% if order.order_status == '交易成功' %}
+                                                <span class="wallet-included">✓ 计入</span>
+                                            {% else %}
+                                                <span class="wallet-excluded">不计入</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>买家总支出 = 当前账号作为买家、状态为“交易成功”的订单总价；卖家总收入 = 当前账号发布的物品对应的“交易成功”订单总价。待付款、已失效、待卖家确认、已拒绝的订单均不计入实际收支，只有卖家确认成交后才会计入。</p>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">账</span>
+                        <h3>还没有收支记录</h3>
+                        <p>购买心仪的物品或发布自己的闲置后，相关的收入支出明细会出现在这里。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('index') }}">去逛物品集市</a>
+                            <a class="btn btn-ghost" href="{{ url_for('add_item') }}">＋ 发布物品</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

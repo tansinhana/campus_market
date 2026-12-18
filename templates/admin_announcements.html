@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告管理 · 管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>公告管理</h1>
+                    <p class="page-lead">发布校园集市公告与通知：已发布的公告会显示在首页顶部横幅和前台“公告”页面，隐藏或删除后不再在前台展示。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="admin-summary" aria-label="公告数据概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">告</span>
+                    <div>
+                        <span class="summary-label">全部公告</span>
+                        <strong>{{ announcements|length }}<small> 条</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">发</span>
+                    <div>
+                        <span class="summary-label">已发布</span>
+                        <strong>{{ active_count }}<small> 条</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">隐</span>
+                    <div>
+                        <span class="summary-label">已隐藏</span>
+                        <strong>{{ hidden_count }}<small> 条</small></strong>
+                    </div>
+                </div>
+            </section>
+
+            {% if form_mode in ['add', 'edit'] %}
+                <section class="market-panel admin-panel announcement-form-panel" aria-labelledby="announcement-form-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="section-kicker">{{ 'NEW ANNOUNCEMENT' if form_mode == 'add' else 'EDIT ANNOUNCEMENT' }}</p>
+                            <h2 id="announcement-form-title">{{ '新增公告' if form_mode == 'add' else '编辑公告' }}</h2>
+                        </div>
+                        <p class="result-summary">
+                            {% if form_mode == 'edit' and editing_announcement %}
+                                正在编辑公告 #{{ editing_announcement.id }}
+                            {% else %}
+                                带 <span class="required">*</span> 的项目为必填项
+                            {% endif %}
+                        </p>
+                    </div>
+                    <form class="announcement-form" method="post"
+                          action="{% if form_mode == 'add' %}{{ url_for('admin_announcement_add') }}{% else %}{{ url_for('admin_announcement_edit', announcement_id=editing_announcement.id) }}{% endif %}">
+                        <div class="form-grid">
+                            <div class="field field-full">
+                                <label for="announcement-title">公告标题 <span class="required" aria-hidden="true">*</span></label>
+                                <input class="input" type="text" id="announcement-title" name="title" value="{{ form_data.get('title', '') }}" maxlength="100" placeholder="例如：校园集市周末交易时间调整通知" required>
+                                <p class="help-text">标题不超过 100 个字符。</p>
+                            </div>
+                            <div class="field field-full">
+                                <label for="announcement-content">公告内容 <span class="required" aria-hidden="true">*</span></label>
+                                <textarea class="input announcement-content-input" id="announcement-content" name="content" rows="7" maxlength="10000" placeholder="请输入公告正文，可多行填写。" required>{{ form_data.get('content', '') }}</textarea>
+                                <p class="help-text">内容不能为空；前台公告页会完整展示，首页横幅展示内容摘要。</p>
+                            </div>
+                            <div class="field field-full">
+                                <label class="announcement-active-label" for="announcement-is-active">
+                                    <input type="checkbox" id="announcement-is-active" name="is_active" value="1"{% if form_data.get('is_active', 0)|string in ['1', 'True', 'true'] %} checked{% endif %}>
+                                    <span>发布显示（取消勾选则保存为隐藏，不在前台展示）</span>
+                                </label>
+                                <input type="hidden" name="is_active" value="0">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <a class="btn btn-ghost" href="{{ url_for('admin_announcements') }}">取消</a>
+                            <button class="btn btn-primary btn-submit" type="submit">{{ '保存修改' if form_mode == 'edit' else '发布公告' }} <span aria-hidden="true">→</span></button>
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-announcements-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">ANNOUNCEMENT MANAGEMENT</p>
+                        <h2 id="admin-announcements-title">公告列表</h2>
+                    </div>
+                    <div class="announcement-list-head-actions">
+                        <p class="result-summary">共 <strong>{{ announcements|length }}</strong> 条</p>
+                        <a class="btn btn-primary btn-small" href="{{ url_for('admin_announcement_add') }}">＋ 新增公告</a>
+                    </div>
+                </div>
+
+                {% if announcements %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="管理员公告列表，可左右滚动查看全部列">
+                        <table class="data-table admin-announcements-table">
+                            <caption class="sr-only">全部公告列表，包含标题、内容摘要、发布状态、创建人、创建时间、更新时间和编辑、隐藏/发布、删除操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">标题与内容摘要</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">创建人</th>
+                                    <th scope="col">创建时间</th>
+                                    <th scope="col">更新时间</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for announcement in announcements %}
+                                    <tr{% if form_mode == 'edit' and editing_announcement and editing_announcement.id == announcement.id %} class="is-editing"{% endif %}>
+                                        <td><span class="order-no">#{{ announcement.id }}</span></td>
+                                        <td class="announcement-summary-cell">
+                                            <strong class="item-name">{{ announcement.title }}</strong>
+                                            <p class="announcement-summary-text">{{ announcement.content|truncate(90, True, '…') }}</p>
+                                        </td>
+                                        <td>
+                                            {% if announcement.is_active == 1 %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>已发布</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>已隐藏</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="seller-cell">{{ announcement.creator_name }}</td>
+                                        <td class="time-cell">{{ announcement.created_at.strftime('%Y-%m-%d %H:%M') if announcement.created_at else '—' }}</td>
+                                        <td class="time-cell">{{ announcement.updated_at.strftime('%Y-%m-%d %H:%M') if announcement.updated_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions order-actions">
+                                                <a class="btn btn-soft btn-xs" href="{{ url_for('admin_announcement_edit', announcement_id=announcement.id) }}">编辑</a>
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_announcement_toggle', announcement_id=announcement.id) }}">
+                                                    <button class="btn {{ 'btn-ghost' if announcement.is_active == 1 else 'btn-primary' }} btn-xs" type="submit">{{ '隐藏' if announcement.is_active == 1 else '发布' }}</button>
+                                                </form>
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_announcement_delete', announcement_id=announcement.id) }}" onsubmit="return confirm('确定删除这条公告吗？删除后无法恢复，前台也不再显示。');">
+                                                    <button class="btn btn-danger btn-xs" type="submit">删除</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>“已发布”的公告会显示在首页顶部横幅与前台“公告”页面；“已隐藏”的公告保留在后台但不展示给用户。删除公告不会影响其他数据。</p>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">告</span>
+                        <h3>还没有公告</h3>
+                        <p>点击“新增公告”发布第一条校园集市公告，发布后会立即显示在首页顶部和前台公告页。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('admin_announcement_add') }}">＋ 新增公告</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

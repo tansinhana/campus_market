@@ -1,0 +1,58 @@
+<header class="site-header">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="校园二手集市首页">
+        <span class="brand-mark" aria-hidden="true">集</span>
+        <span class="brand-text">
+            <strong>校园二手集市</strong>
+            <small>CAMPUS MARKET</small>
+        </span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+        <div class="nav-primary">
+            <a class="nav-link{% if request.endpoint == 'index' %} is-active{% endif %}" href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} aria-current="page"{% endif %}>首页</a>
+            <a class="nav-link{% if request.endpoint == 'announcements' %} is-active{% endif %}" href="{{ url_for('announcements') }}"{% if request.endpoint == 'announcements' %} aria-current="page"{% endif %}>公告</a>
+            {% if current_user %}
+                <a class="nav-link{% if request.endpoint == 'favorites' %} is-active{% endif %}" href="{{ url_for('favorites') }}"{% if request.endpoint == 'favorites' %} aria-current="page"{% endif %}>我的收藏</a>
+                <a class="nav-link{% if request.endpoint in ['messages', 'chat'] %} is-active{% endif %}" href="{{ url_for('messages') }}"{% if request.endpoint in ['messages', 'chat'] %} aria-current="page"{% endif %}>私信</a>
+                <a class="nav-link{% if request.endpoint == 'notifications' %} is-active{% endif %}" href="{{ url_for('notifications') }}"{% if request.endpoint == 'notifications' %} aria-current="page"{% endif %}>通知{% if unread_notifications %}({{ unread_notifications }}){% endif %}</a>
+                <a class="nav-link{% if request.endpoint == 'wallet' %} is-active{% endif %}" href="{{ url_for('wallet') }}"{% if request.endpoint == 'wallet' %} aria-current="page"{% endif %}>收入支出</a>
+                <a class="nav-link{% if request.endpoint == 'orders' %} is-active{% endif %}" href="{{ url_for('orders') }}"{% if request.endpoint == 'orders' %} aria-current="page"{% endif %}>订单记录</a>
+                {% if current_user.is_admin == 1 %}
+                    <a class="nav-link nav-admin-link{% if request.endpoint in ['admin', 'admin_items', 'admin_users', 'admin_applications', 'admin_categories', 'admin_announcements'] %} is-active{% endif %}" href="{{ url_for('admin') }}"{% if request.endpoint in ['admin', 'admin_items', 'admin_users', 'admin_applications', 'admin_categories', 'admin_announcements'] %} aria-current="page"{% endif %}>管理后台</a>
+                {% elif admin_application_pending %}
+                    <a class="nav-link is-pending{% if request.endpoint == 'apply_admin' %} is-active{% endif %}" href="{{ url_for('apply_admin') }}" title="管理员申请正在审批中">审批中</a>
+                {% else %}
+                    <a class="nav-link{% if request.endpoint == 'apply_admin' %} is-active{% endif %}" href="{{ url_for('apply_admin') }}"{% if request.endpoint == 'apply_admin' %} aria-current="page"{% endif %}>申请管理员</a>
+                {% endif %}
+                <a class="btn btn-primary btn-small{% if request.endpoint == 'add_item' %} is-current{% endif %}" href="{{ url_for('add_item') }}"{% if request.endpoint == 'add_item' %} aria-current="page"{% endif %}>＋ 发布物品</a>
+            {% endif %}
+        </div>
+        <div class="nav-account{% if not current_user %} is-guest{% endif %}">
+            {% if current_user %}
+                <span class="welcome-text">欢迎，<strong>{{ current_user.username }}</strong></span>
+                <a class="nav-link{% if request.endpoint == 'change_password' %} is-active{% endif %}" href="{{ url_for('change_password') }}"{% if request.endpoint == 'change_password' %} aria-current="page"{% endif %}>修改密码</a>
+                <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+                    <button class="nav-link nav-logout" type="submit">退出登录</button>
+                </form>
+            {% else %}
+                <span class="auth-links">
+                    <a class="nav-link{% if request.endpoint == 'login' %} is-active{% endif %}" href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} aria-current="page"{% endif %}>登录</a>
+                    <span class="auth-slash" aria-hidden="true">/</span>
+                    <a class="nav-link{% if request.endpoint == 'register' %} is-active{% endif %}" href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} aria-current="page"{% endif %}>注册</a>
+                </span>
+            {% endif %}
+        </div>
+    </nav>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">
+                    <span>{{ message }}</span>
+                    <i class="flash-dot" aria-hidden="true"></i>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}

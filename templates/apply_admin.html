@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>申请管理员 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-form">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page">
+            <a class="back-link" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回物品集市</a>
+
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN APPLICATION</p>
+                    <h1>申请成为管理员</h1>
+                    <p class="page-lead">填写申请理由提交给现有管理员审批；通过后可以使用管理后台功能。</p>
+                </div>
+                <span class="record-chip">申请人 · {{ current_user.username }}</span>
+            </div>
+
+            <div class="form-layout">
+                <section class="form-card">
+                    <div class="form-card-head">
+                        <div>
+                            <h2>管理员申请</h2>
+                            <p>待审批申请不可重复提交，审批结果由管理员在后台处理。</p>
+                        </div>
+                        <span class="form-step">申请</span>
+                    </div>
+
+                    {% if pending_application %}
+                        <div class="checkout-notice" role="status">
+                            <span class="checkout-notice-mark" aria-hidden="true">…</span>
+                            <p>你已提交管理员申请，当前状态为 <strong>{{ pending_application.status }}</strong>，提交时间 {{ pending_application.created_at.strftime('%Y-%m-%d %H:%M') if pending_application.created_at else '—' }}。请耐心等待管理员审批，审批前无需重复提交。</p>
+                        </div>
+                        <div class="apply-reason-box">
+                            <span class="field-label">我的申请理由</span>
+                            <p>{{ pending_application.reason or '—' }}</p>
+                        </div>
+                        <div class="form-actions">
+                            <a class="btn btn-ghost" href="{{ url_for('index') }}">返回首页</a>
+                            <a class="btn btn-primary" href="{{ url_for('notifications') }}">查看通知</a>
+                        </div>
+                    {% else %}
+                        {% if last_application %}
+                            <div class="checkout-notice checkout-notice-warn" role="note">
+                                <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                                <p>你上一次管理员申请的状态为“{{ last_application.status }}”{% if last_application.reviewed_at %}（审批时间 {{ last_application.reviewed_at.strftime('%Y-%m-%d %H:%M') }}）{% endif %}，如需再次申请请重新填写理由。</p>
+                            </div>
+                        {% endif %}
+                        <form method="post" action="{{ url_for('apply_admin') }}">
+                            <div class="field">
+                                <label for="reason">申请理由 <span class="required" aria-hidden="true">*</span></label>
+                                <textarea class="input apply-reason-input" id="reason" name="reason" rows="5" maxlength="255" placeholder="请说明你想成为管理员的原因，例如：愿意协助维护校园集市秩序、审核物品与处理分类等。" required></textarea>
+                                <p class="help-text">请填写真实、具体的理由，不超过 255 个字符。</p>
+                            </div>
+                            <div class="form-actions">
+                                <a class="btn btn-ghost" href="{{ url_for('index') }}">取消</a>
+                                <button class="btn btn-primary btn-submit" type="submit">提交管理员申请 <span aria-hidden="true">→</span></button>
+                            </div>
+                        </form>
+                    {% endif %}
+                </section>
+
+                <aside class="form-aside" aria-label="管理员申请说明">
+                    <section class="tip-card">
+                        <p class="tip-kicker">HOW IT WORKS</p>
+                        <h2>申请与审批流程</h2>
+                        <ol class="tip-list">
+                            <li>
+                                <span aria-hidden="true">01</span>
+                                <div>
+                                    <strong>普通用户提交申请</strong>
+                                    <p>已登录的普通用户可以填写理由提交申请，状态为“待审批”。</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span aria-hidden="true">02</span>
+                                <div>
+                                    <strong>管理员审批</strong>
+                                    <p>管理员在后台“管理员申请”中查看申请人、理由和时间，并通过或拒绝。</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span aria-hidden="true">03</span>
+                                <div>
+                                    <strong>通过后成为管理员</strong>
+                                    <p>申请通过后，账号会自动获得管理员权限，可访问管理后台。</p>
+                                </div>
+                            </li>
+                        </ol>
+                        <p class="aside-note"><span class="aside-note-label">提示</span> 申请待审批期间，导航栏会显示“审批中”，无需反复提交。</p>
+                    </section>
+                </aside>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

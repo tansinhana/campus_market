@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物品管理 · 管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>物品管理</h1>
+                    <p class="page-lead">查看校园集市里的全部物品（包括在售、已售出与历史商品），管理员可以直接修改任意物品的分类，无需是该物品的卖家。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="admin-summary" aria-label="物品数据概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">物</span>
+                    <div>
+                        <span class="summary-label">全部物品</span>
+                        <strong>{{ all_items|length }}<small> 件</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">售</span>
+                    <div>
+                        <span class="summary-label">在售物品</span>
+                        <strong>{{ all_items|selectattr('status', 'equalto', '在售')|list|length }}<small> 件</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-wait" aria-hidden="true">预</span>
+                    <div>
+                        <span class="summary-label">已预订</span>
+                        <strong>{{ all_items|selectattr('status', 'equalto', '已预订')|list|length }}<small> 件</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">史</span>
+                    <div>
+                        <span class="summary-label">已售出 / 历史</span>
+                        <strong>{{ all_items|selectattr('status', 'equalto', '已售出')|list|length }}<small> 件</small></strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-items-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">ITEM MANAGEMENT</p>
+                        <h2 id="admin-items-title">全部物品列表</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ all_items|length }}</strong> 件物品 · 每行可修改分类</p>
+                </div>
+
+                {% if all_items %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="管理员物品列表，可左右滚动查看全部列">
+                        <table class="data-table admin-items-table admin-items-manage-table">
+                            <caption class="sr-only">管理员全部物品列表，包含物品名称、当前分类与修改分类表单、卖家、价格、库存、状态、发布时间和管理操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">物品名称</th>
+                                    <th scope="col">当前分类 / 修改分类</th>
+                                    <th scope="col">卖家</th>
+                                    <th scope="col">价格</th>
+                                    <th scope="col">库存</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">发布时间</th>
+                                    <th scope="col">管理操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in all_items %}
+                                    <tr>
+                                        <td class="admin-item-cell">
+                                            <div class="admin-item-wrap">
+                                                {% if item.image_path %}
+                                                    <img class="item-thumb" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片" loading="lazy">
+                                                {% else %}
+                                                    <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                                                {% endif %}
+                                                <div class="admin-item-text">
+                                                    <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                                                    <span class="item-id">物品编号 #{{ item.id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="admin-category-cell">
+                                            <span class="category-tag current-category-tag">{{ item.category_name }}</span>
+                                            <form class="inline-form category-edit-form" method="post" action="{{ url_for('admin_item_edit_category', item_id=item.id) }}">
+                                                <label class="sr-only" for="category-select-{{ item.id }}">修改「{{ item.title }}」的分类</label>
+                                                <div class="select-wrap category-select-wrap">
+                                                    <select class="input input-sm category-select" id="category-select-{{ item.id }}" name="category_id">
+                                                        {% for category in categories %}
+                                                            <option value="{{ category.id }}"{% if category.id == item.category_id %} selected{% endif %}>{{ category.name }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <button class="btn btn-soft btn-xs" type="submit">保存分类</button>
+                                            </form>
+                                        </td>
+                                        <td class="seller-cell">{{ item.seller_name }}</td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(item.price) }}</td>
+                                        <td><span class="stock-chip {% if item.stock <= 0 %}is-empty{% endif %}">{{ item.stock }} 件</span></td>
+                                        <td>
+                                            {% if item.status == '在售' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% elif item.status == '已预订' %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions order-actions">
+                                                <a class="btn btn-soft btn-xs" href="{{ url_for('item_detail', item_id=item.id) }}">查看详情</a>
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_delete_item', item_id=item.id) }}" onsubmit="return confirm('确定删除这个不合规物品吗？其关联订单、评论、通知和图片也会一并删除，且无法恢复。');">
+                                                    <button class="btn btn-danger btn-xs" type="submit">删除不合规物品</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>管理员可以为任意已存在物品（在售、已售出或历史商品）修改分类；普通卖家仍然只能在“修改物品”中修改自己发布的物品。保存分类失败时会自动回滚，不会影响其他数据。</p>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">物</span>
+                        <h3>当前没有物品</h3>
+                        <p>集市里暂时没有任何物品，发布后物品会显示在这里。</p>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<nav class="admin-quicknav" aria-label="管理后台导航">
+    <a class="{% if request.endpoint == 'admin' %}is-active{% endif %}" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>后台概览</a>
+    <a class="{% if request.endpoint == 'admin_items' %}is-active{% endif %}" href="{{ url_for('admin_items') }}"{% if request.endpoint == 'admin_items' %} aria-current="page"{% endif %}>物品管理</a>
+    <a class="{% if request.endpoint == 'admin_users' %}is-active{% endif %}" href="{{ url_for('admin_users') }}"{% if request.endpoint == 'admin_users' %} aria-current="page"{% endif %}>用户列表</a>
+    <a class="{% if request.endpoint == 'admin_applications' %}is-active{% endif %}" href="{{ url_for('admin_applications') }}"{% if request.endpoint == 'admin_applications' %} aria-current="page"{% endif %}>管理员申请{% if pending_admin_application_count %}<span class="nav-count">{{ pending_admin_application_count }}</span>{% endif %}</a>
+    <a class="{% if request.endpoint == 'admin_categories' %}is-active{% endif %}" href="{{ url_for('admin_categories') }}"{% if request.endpoint == 'admin_categories' %} aria-current="page"{% endif %}>分类管理</a>
+    <a class="{% if request.endpoint == 'admin_announcements' %}is-active{% endif %}" href="{{ url_for('admin_announcements') }}"{% if request.endpoint == 'admin_announcements' %} aria-current="page"{% endif %}>公告管理</a>
+</nav>

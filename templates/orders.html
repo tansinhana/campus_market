@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的订单 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-orders">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page orders-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ORDER BOOK</p>
+                    <h1>我的订单</h1>
+                    <p class="page-lead">这里汇总了我买入的订单，以及我发布的物品被同学购买的订单。待付款订单请在 20 分钟内付款，待我确认的订单请及时确认或拒绝。</p>
+                </div>
+                <a class="btn btn-primary btn-back-home" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回首页</a>
+            </div>
+
+            <section class="orders-summary" aria-label="我的订单概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">单</span>
+                    <div>
+                        <span class="summary-label">相关订单</span>
+                        <strong>{{ orders|length }}<small> 笔</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">买</span>
+                    <div>
+                        <span class="summary-label">我买入的</span>
+                        <strong>{{ buy_count }}<small> 笔</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">卖</span>
+                    <div>
+                        <span class="summary-label">我卖出的</span>
+                        <strong>{{ sell_count }}<small> 笔</small></strong>
+                    </div>
+                </div>
+            </section>
+
+            {% if pending_confirm_count %}
+                <div class="checkout-notice await-confirm-banner" role="status">
+                    <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                    <p>你有 <strong>{{ pending_confirm_count }}</strong> 笔订单正在<strong>待我确认</strong>，请核对买家昵称、物品与金额后点击“确认成交”或“拒绝”。</p>
+                </div>
+            {% endif %}
+
+            <section class="market-panel orders-panel" aria-labelledby="orders-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">ORDER DETAILS</p>
+                        <h2 id="orders-title">我的订单明细</h2>
+                    </div>
+                    <p class="result-summary">仅显示与我相关的订单 · 待付款 {{ orders|selectattr('order_status', 'equalto', '待付款')|list|length }} 笔</p>
+                </div>
+
+                {% if orders %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="订单列表，可左右滚动查看全部列">
+                        <table class="data-table orders-table">
+                            <caption class="sr-only">我的订单明细列表，包含订单号、交易类型、物品缩略图与名称、买家昵称、数量、总价、状态、下单时间和操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">订单号</th>
+                                    <th scope="col">交易类型</th>
+                                    <th scope="col">物品名称</th>
+                                    <th scope="col">买家昵称</th>
+                                    <th scope="col">数量</th>
+                                    <th scope="col">总价</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">下单时间</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                    {% set is_seller = order.seller_id == current_user.id %}
+                                    {% set is_buyer = order.buyer_id == current_user.id %}
+                                    <tr{% if is_seller and order.order_status == '待卖家确认' %} class="is-awaiting-confirm"{% endif %}>
+                                        <td><span class="order-no">#{{ order.id }}</span></td>
+                                        <td><span class="order-role role-{{ order.role }}">{{ order.role_label }}</span></td>
+                                        <td class="order-item-cell">
+                                            <div class="order-item-wrap">
+                                                {% if order.item_image_path %}
+                                                    <img class="order-thumb" src="{{ url_for('static', filename=order.item_image_path) }}" alt="" loading="lazy">
+                                                {% else %}
+                                                    <span class="order-thumb order-thumb-empty" aria-hidden="true">无图</span>
+                                                {% endif %}
+                                                <div class="order-item-text">
+                                                    <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=order.item_id) }}">{{ order.item_title }}</a>
+                                                    <span class="item-id">物品编号 #{{ order.item_id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="buyer-cell">
+                                            <span class="buyer-avatar" aria-hidden="true">{{ order.buyer_name[:1] }}</span>
+                                            <span>{{ order.buyer_name }}</span>
+                                        </td>
+                                        <td><span class="quantity-chip">{{ order.quantity }} 件</span></td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(order.total_price) }}</td>
+                                        <td>
+                                            {% if order.order_status == '待付款' %}
+                                                <span class="status-badge status-pending"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                                {% if is_buyer %}
+                                                    <div class="order-expiry">请在 {{ order.expires_at.strftime('%m-%d %H:%M') if order.expires_at else '20 分钟内' }} 前付款，超时自动失效</div>
+                                                {% endif %}
+                                            {% elif order.order_status == '待卖家确认' %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '交易成功' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '已拒绝' %}
+                                                <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ order.order_time.strftime('%Y-%m-%d %H:%M') if order.order_time else '—' }}</td>
+                                        <td class="actions-cell">
+                                            {% if order.order_status == '待付款' and is_buyer %}
+                                                <a class="btn btn-primary btn-xs" href="{{ url_for('checkout', order_id=order.id) }}">继续付款 →</a>
+                                            {% elif order.order_status == '待卖家确认' and is_seller %}
+                                                <div class="row-actions order-actions">
+                                                    <form class="inline-form" method="post" action="{{ url_for('seller_approve_order', order_id=order.id) }}">
+                                                        <button class="btn btn-primary btn-xs" type="submit">确认成交</button>
+                                                    </form>
+                                                    <form class="inline-form" method="post" action="{{ url_for('seller_reject_order', order_id=order.id) }}" onsubmit="return confirm('确定拒绝这个订单吗？拒绝后订单变为已拒绝，物品库存将恢复 1 件。');">
+                                                        <button class="btn btn-danger btn-xs" type="submit">拒绝</button>
+                                                    </form>
+                                                </div>
+                                            {% elif order.order_status == '待卖家确认' %}
+                                                <span class="order-wait-note">等待卖家确认</span>
+                                            {% elif order.order_status == '待付款' %}
+                                                <span class="order-wait-note">等待买家付款</span>
+                                            {% elif order.order_status == '已失效' %}
+                                                <span class="order-wait-note">已失效，可重新下单</span>
+                                            {% else %}
+                                                <span class="order-wait-note">—</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>订单状态：待付款 →（20 分钟内完成模拟支付）→ 待卖家确认 →（卖家确认）→ 交易成功；若超时或物品被买走则变为已失效，卖家拒绝则变为已拒绝并恢复库存。只有“交易成功”的订单计入收入支出。</p>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">单</span>
+                        <h3>还没有与你相关的订单</h3>
+                        <p>去集市下单或购买心仪的物品，或发布自己的闲置，订单会出现在这里。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('index') }}">去逛物品集市</a>
+                            <a class="btn btn-ghost" href="{{ url_for('add_item') }}">＋ 发布物品</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

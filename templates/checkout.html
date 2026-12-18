@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟收银台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-checkout">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        {% set order_status = order.order_status %}
+        {% set item_available = order.item_status == '在售' and order.item_stock > 0 %}
+        <main class="inner-page checkout-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>SIMULATED CHECKOUT</p>
+                    <h1>模拟收银台</h1>
+                    <p class="page-lead">
+                        {% if order_status == '待付款' %}
+                            订单待付款，请在 {{ order.expires_at.strftime('%Y-%m-%d %H:%M') if order.expires_at else '20 分钟内' }} 前完成模拟支付。
+                        {% elif order_status == '已失效' %}
+                            该订单已失效，无法继续付款，可以重新下单。
+                        {% elif order_status == '待卖家确认' %}
+                            你已完成模拟支付，正在等待卖家确认。
+                        {% elif order_status == '交易成功' %}
+                            卖家已确认，本次交易成功。
+                        {% else %}
+                            该订单当前状态为“{{ order_status }}”，无需继续付款。
+                        {% endif %}
+                    </p>
+                </div>
+                <span class="record-chip">订单 #{{ order.id }}</span>
+            </div>
+
+            <div class="checkout-layout">
+                <section class="checkout-card" aria-labelledby="checkout-summary-title">
+                    <div class="checkout-card-head">
+                        <div>
+                            <p class="auth-kicker">ORDER SUMMARY</p>
+                            <h2 id="checkout-summary-title">订单信息</h2>
+                        </div>
+                        {% if order_status == '待付款' %}
+                            <span class="status-badge status-pending"><i aria-hidden="true"></i>{{ order_status }}</span>
+                        {% elif order_status == '待卖家确认' %}
+                            <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ order_status }}</span>
+                        {% elif order_status == '交易成功' %}
+                            <span class="status-badge status-on"><i aria-hidden="true"></i>{{ order_status }}</span>
+                        {% elif order_status == '已拒绝' %}
+                            <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ order_status }}</span>
+                        {% else %}
+                            <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ order_status }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="checkout-item">
+                        {% if order.item_image_path %}
+                            <img class="checkout-thumb" src="{{ url_for('static', filename=order.item_image_path) }}" alt="{{ order.item_title }} 的图片">
+                        {% else %}
+                            <span class="checkout-thumb checkout-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                        {% endif %}
+                        <div class="checkout-item-copy">
+                            <span class="checkout-item-label">本次购买</span>
+                            <h3>{{ order.item_title }}</h3>
+                            <p>物品编号 #{{ order.item_id }}</p>
+                        </div>
+                        <div class="checkout-item-price">
+                            <span>小计</span>
+                            <strong>¥{{ '%.2f'|format(order.total_price) }}</strong>
+                        </div>
+                    </div>
+
+                    <dl class="checkout-details">
+                        <div>
+                            <dt>订单号</dt>
+                            <dd>#{{ order.id }}</dd>
+                        </div>
+                        <div>
+                            <dt>物品名</dt>
+                            <dd>{{ order.item_title }}</dd>
+                        </div>
+                        <div>
+                            <dt>数量</dt>
+                            <dd>{{ order.quantity }} 件</dd>
+                        </div>
+                        <div>
+                            <dt>总价</dt>
+                            <dd class="checkout-amount">¥{{ '%.2f'|format(order.total_price) }}</dd>
+                        </div>
+                        <div>
+                            <dt>买家</dt>
+                            <dd>{{ order.buyer_name }}</dd>
+                        </div>
+                        <div>
+                            <dt>订单状态</dt>
+                            <dd>{{ order_status }}</dd>
+                        </div>
+                        <div>
+                            <dt>下单时间</dt>
+                            <dd>{{ order.order_time.strftime('%Y-%m-%d %H:%M') if order.order_time else '—' }}</dd>
+                        </div>
+                        {% if order.expires_at %}
+                            <div>
+                                <dt>支付截止时间</dt>
+                                <dd>{{ order.expires_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+                            </div>
+                        {% endif %}
+                    </dl>
+
+                    {% if order_status == '待付款' %}
+                        <div class="checkout-notice" role="note">
+                            <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                            <p>订单须在 <strong>{{ order.expires_at.strftime('%Y-%m-%d %H:%M') if order.expires_at else '下单后 20 分钟内' }}</strong> 完成支付，超时自动失效。付款成功前不扣库存，多人都可对同一物品下单，谁先成功付款谁买走。</p>
+                        </div>
+                        {% if not item_available %}
+                            <div class="checkout-notice checkout-notice-warn" role="alert">
+                                <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                                <p>该物品目前已售出或库存不足（可能已被其他同学买走），提交付款时订单会被置为“已失效”，请勿继续付款。</p>
+                            </div>
+                        {% endif %}
+                    {% elif order_status == '已失效' %}
+                        <div class="checkout-notice checkout-notice-warn" role="alert">
+                            <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                            <p>订单已失效：超过 20 分钟未支付，或物品已被其他同学买走 / 库存不足。失效订单不能继续付款，也不会计入收支，请重新下单。</p>
+                        </div>
+                    {% elif order_status == '待卖家确认' %}
+                        <div class="checkout-notice" role="note">
+                            <span class="checkout-notice-mark" aria-hidden="true">i</span>
+                            <p>你已完成模拟支付，订单已进入“待卖家确认”。卖家确认前不会计入实际收支；卖家确认后变为“交易成功”。</p>
+                        </div>
+                    {% elif order_status == '交易成功' %}
+                        <div class="checkout-notice" role="note">
+                            <span class="checkout-notice-mark" aria-hidden="true">✓</span>
+                            <p>卖家已确认成交，订单状态为“交易成功”，已计入买家支出与卖家收入。</p>
+                        </div>
+                    {% elif order_status == '已拒绝' %}
+                        <div class="checkout-notice checkout-notice-warn" role="note">
+                            <span class="checkout-notice-mark" aria-hidden="true">!</span>
+                            <p>卖家已拒绝该订单，订单状态为“已拒绝”，物品库存已退回，不计入收支。</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="checkout-notice" role="note">
+                        <span class="checkout-notice-mark" aria-hidden="true">i</span>
+                        <p>模拟支付演示：本页面不接入真实支付，不会产生真实扣款。</p>
+                    </div>
+                </section>
+
+                <aside class="pay-card" aria-labelledby="pay-title">
+                    <p class="auth-kicker">PAYMENT DEMO</p>
+                    <h2 id="pay-title">扫码模拟支付</h2>
+                    <p class="pay-lead">仅用于课堂演示，不会产生真实扣款。</p>
+
+                    <div class="pay-total">
+                        <span>应付金额</span>
+                        <strong><small>¥</small>{{ '%.2f'|format(order.total_price) }}</strong>
+                    </div>
+
+                    {% if order_status == '待付款' %}
+                        <div class="pay-qr-frame">
+                            {% if qr_info and qr_info.available %}
+                                <img class="pay-qr-image" src="{{ qr_info.url }}" alt="模拟收款二维码">
+                            {% else %}
+                                <div class="pay-qr-placeholder">
+                                    <span class="qr-mark" aria-hidden="true">码</span>
+                                    <strong>中间商收款码占位图</strong>
+                                    <small>管理员尚未配置可用收款码，当前显示占位图</small>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <form class="pay-actions" method="post" action="{{ url_for('complete_checkout', order_id=order.id) }}">
+                            <button class="btn btn-accent btn-large btn-block" type="submit">我已完成模拟支付</button>
+                            <a class="btn btn-ghost btn-large btn-block" href="{{ url_for('orders') }}">返回我的订单</a>
+                        </form>
+                        <p class="pay-footnote">只有点击“我已完成模拟支付”后才会扣减 1 件库存，并把订单变为“待卖家确认”；不会真实扣款。支付截止 {{ order.expires_at.strftime('%H:%M') if order.expires_at else '时间' }}。</p>
+                    {% elif order_status == '待卖家确认' %}
+                        <div class="pay-state">
+                            <strong>已付款，等待卖家确认</strong>
+                            卖家在“订单记录”中确认成交后订单会变为“交易成功”；若卖家拒绝，订单变为“已拒绝”并恢复库存。
+                        </div>
+                        <div class="pay-actions">
+                            <a class="btn btn-primary btn-large btn-block" href="{{ url_for('orders') }}">查看我的订单</a>
+                            <a class="btn btn-ghost btn-large btn-block" href="{{ url_for('index') }}">返回首页</a>
+                        </div>
+                    {% elif order_status == '交易成功' %}
+                        <div class="pay-state">
+                            <strong>交易成功</strong>
+                            该订单已完成，买家支出与卖家收入均已计入“收入支出”页。
+                        </div>
+                        <div class="pay-actions">
+                            <a class="btn btn-primary btn-large btn-block" href="{{ url_for('orders') }}">查看我的订单</a>
+                            <a class="btn btn-ghost btn-large btn-block" href="{{ url_for('wallet') }}">查看收入支出</a>
+                        </div>
+                    {% elif order_status == '已拒绝' %}
+                        <div class="pay-state">
+                            <strong>订单已被卖家拒绝</strong>
+                            该订单无法继续付款，也不计入收支；物品库存已恢复，可重新下单。
+                        </div>
+                        <div class="pay-actions">
+                            <a class="btn btn-primary btn-large btn-block" href="{{ url_for('item_detail', item_id=order.item_id) }}">查看物品详情</a>
+                            <a class="btn btn-ghost btn-large btn-block" href="{{ url_for('orders') }}">返回我的订单</a>
+                        </div>
+                    {% else %}
+                        <div class="pay-state">
+                            <strong>订单已失效，无法继续付款</strong>
+                            超过 20 分钟未支付，或物品已被其他同学买走 / 库存不足。请重新下单后完成模拟支付。
+                        </div>
+                        <div class="pay-actions">
+                            <a class="btn btn-primary btn-large btn-block" href="{{ url_for('item_detail', item_id=order.item_id) }}">重新查看物品</a>
+                            <a class="btn btn-ghost btn-large btn-block" href="{{ url_for('orders') }}">返回我的订单</a>
+                        </div>
+                    {% endif %}
+                </aside>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

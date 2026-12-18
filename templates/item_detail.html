@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ item.title }} · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-detail">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page item-detail-page">
+            <a class="back-link" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回物品集市</a>
+
+            {% set purchasable = item.status == '在售' and item.stock > 0 %}
+            <div class="detail-layout">
+                <section class="detail-gallery" aria-label="物品图片">
+                    {% if item.image_path %}
+                        <img class="detail-image" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片">
+                    {% else %}
+                        <div class="detail-image-placeholder">
+                            <span class="detail-placeholder-mark" aria-hidden="true">物</span>
+                            <strong>暂无物品图片</strong>
+                            <small>卖家暂未上传图片</small>
+                        </div>
+                    {% endif %}
+                    <div class="detail-gallery-meta">
+                        <span class="category-tag">{{ item.category_name }}</span>
+                        <span>物品编号 #{{ item.id }}</span>
+                    </div>
+                </section>
+
+                <section class="detail-info" aria-labelledby="item-detail-title">
+                    <p class="detail-category">{{ item.category_name }}{% if item.category_description %} · {{ item.category_description }}{% endif %}</p>
+                    <h1 id="item-detail-title">{{ item.title }}</h1>
+
+                    <div class="detail-price-row">
+                        <div class="detail-price"><small>¥</small>{{ '%.2f'|format(item.price) }}</div>
+                        {% if item.status == '在售' %}
+                            <span class="status-badge status-on"><i aria-hidden="true"></i>{{ item.status }}</span>
+                        {% elif item.status == '已预订' %}
+                            <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ item.status }}</span>
+                        {% else %}
+                            <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ item.status }}</span>
+                        {% endif %}
+                        {% if item.status == '在售' and item.stock <= 0 %}
+                            <span class="status-badge status-sold"><i aria-hidden="true"></i>已售出</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="detail-facts">
+                        <div>
+                            <span>库存</span>
+                            <strong>{{ item.stock }} 件</strong>
+                        </div>
+                        <div>
+                            <span>成色</span>
+                            <strong>{{ item.item_condition or '—' }}</strong>
+                        </div>
+                        <div>
+                            <span>发布时间</span>
+                            <strong>{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '—' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="detail-favorite-line">
+                        <span class="favorite-count detail-favorite-count"><span aria-hidden="true">♥</span> {{ item.favorite_count }} 人收藏</span>
+                    </div>
+
+                    <div class="detail-actions">
+                        <form class="inline-form detail-buy-form" method="post" action="{{ url_for('place_order', item_id=item.id) }}">
+                            <button class="btn btn-soft btn-large" type="submit"{% if not purchasable %} disabled title="已售出或库存不足，暂时无法下单"{% endif %}>下单</button>
+                        </form>
+                        <form class="inline-form detail-buy-form" method="post" action="{{ url_for('buy_item', item_id=item.id) }}">
+                            <button class="btn btn-accent btn-large" type="submit"{% if not purchasable %} disabled title="已售出或库存不足，暂时无法购买"{% endif %}>{{ '购买' if purchasable else '不可购买' }}</button>
+                        </form>
+                        <form class="inline-form" method="post" action="{{ url_for('favorite_item', item_id=item.id) }}">
+                            <button class="btn btn-large favorite-detail-btn{% if item.is_favorited %} is-favorited{% endif %}" type="submit" aria-pressed="{{ 'true' if item.is_favorited else 'false' }}">{{ '已收藏' if item.is_favorited else '收藏' }}</button>
+                        </form>
+                        {% if current_user and current_user.id == item.seller_id %}
+                            <span class="detail-self-note">这是你发布的物品</span>
+                        {% else %}
+                            <a class="btn btn-soft btn-large" href="{{ url_for('chat', user_id=item.seller_id, item_id=item.id) }}">私聊卖家</a>
+                        {% endif %}
+                    </div>
+
+                    {% if not purchasable %}
+                        <p class="detail-unavailable-note" role="note">该物品已售出或库存不足，暂时不可购买、也不支持下单。</p>
+                    {% else %}
+                        <p class="detail-buy-hint">下单或购买都会先进入模拟收银台；请在 20 分钟内点击“我已完成模拟支付”，付款成功前不会扣减库存。付款后需等待卖家确认，卖家确认后才变为交易成功。</p>
+                    {% endif %}
+
+                    {% if current_user and current_user.id == item.seller_id %}
+                        <div class="detail-owner-actions">
+                            <a class="btn btn-ghost btn-small" href="{{ url_for('edit_item', item_id=item.id) }}">修改物品</a>
+                            <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('确定删除这个物品吗？其关联订单、收藏和评论也会一并删除，且无法恢复。');">
+                                <button class="btn btn-danger btn-small" type="submit">删除物品</button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                    <div class="seller-card">
+                        <span class="seller-avatar" aria-hidden="true">{{ item.seller_name[:1] }}</span>
+                        <div class="seller-card-copy">
+                            <span class="seller-card-label">发布卖家</span>
+                            <strong>{{ item.seller_name }}</strong>
+                            <small>{% if item.seller_student_id %}学号 {{ item.seller_student_id }} · {% endif %}信用分 {{ item.seller_credit_score if item.seller_credit_score is not none else '—' }}</small>
+                        </div>
+                        {% if not current_user or current_user.id != item.seller_id %}
+                            <a class="btn btn-link btn-small" href="{{ url_for('chat', user_id=item.seller_id, item_id=item.id) }}">发私信 <span aria-hidden="true">→</span></a>
+                        {% endif %}
+                    </div>
+
+                    {% if not current_user %}
+                        <p class="detail-login-note"><a href="{{ url_for('login') }}">登录</a>后可收藏、评论、下单购买或私聊卖家。</p>
+                    {% endif %}
+                </section>
+            </div>
+
+            <section class="market-panel detail-comments" id="comments" aria-labelledby="comments-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">COMMUNITY NOTES</p>
+                        <h2 id="comments-title">评论区 <span class="comment-count">({{ comments|length }})</span></h2>
+                    </div>
+                    <p class="result-summary">分享你对这件物品的了解</p>
+                </div>
+
+                {% if current_user %}
+                    <form class="comment-form" method="post" action="{{ url_for('add_comment', item_id=item.id) }}" enctype="multipart/form-data">
+                        <span class="comment-avatar comment-form-avatar" aria-hidden="true">{{ current_user.username[:1] }}</span>
+                        <div class="comment-input-wrap">
+                            <label class="sr-only" for="comment-content">评论内容</label>
+                            <textarea class="input comment-textarea" id="comment-content" name="content" rows="3" maxlength="1000" placeholder="写下你想问的或想告诉大家的，例如：是否含笔记？能否当面验货？也可以只上传一张图片。"></textarea>
+                            <div class="comment-upload-row">
+                                <label class="comment-file-label" for="comment-image">附带评论图片 <span class="optional">选填，1 张</span></label>
+                                <input class="input file-input comment-file-input" type="file" id="comment-image" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                <span class="help-text">支持 JPG / JPEG / PNG / WEBP，单张不超过 5MB。</span>
+                            </div>
+                            <div class="comment-form-footer">
+                                <span>评论内容和图片至少填写一项；请友善交流，评论将公开展示。</span>
+                                <button class="btn btn-primary" type="submit">发表评论</button>
+                            </div>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="comment-login-prompt">
+                        <span>登录后可以发表评论（支持带图），和同学交流物品细节。</span>
+                        <a class="btn btn-primary btn-small" href="{{ url_for('login') }}">去登录</a>
+                    </div>
+                {% endif %}
+
+                {% if comments %}
+                    <div class="comment-list">
+                        {% for comment in comments %}
+                            <article class="comment-item">
+                                <span class="comment-avatar" aria-hidden="true">{{ comment.username[:1] }}</span>
+                                <div class="comment-body">
+                                    <div class="comment-head">
+                                        <strong>{{ comment.username }}</strong>
+                                        {% if comment.is_admin == 1 %}<span class="comment-admin-tag">管理员</span>{% endif %}
+                                        <time>{{ comment.created_at.strftime('%Y-%m-%d %H:%M') if comment.created_at else '' }}</time>
+                                    </div>
+                                    {% if comment.content %}<p>{{ comment.content }}</p>{% endif %}
+                                    {% if comment.image_path %}
+                                        <a class="comment-image-link" href="{{ url_for('static', filename=comment.image_path) }}" target="_blank" rel="noopener" title="点击查看大图">
+                                            <img class="comment-image" src="{{ url_for('static', filename=comment.image_path) }}" alt="{{ comment.username }} 发表的评论图片" loading="lazy">
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state detail-comments-empty">
+                        <span class="empty-mark" aria-hidden="true">评</span>
+                        <h3>还没有评论</h3>
+                        <p>来提第一个问题，或者分享一下你对这件物品的了解。</p>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

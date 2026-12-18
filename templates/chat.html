@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>与 {{ other_user.username }} 的对话 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-chat">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page chat-page">
+            <div class="page-heading chat-page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>PRIVATE CHAT</p>
+                    <h1>与 {{ other_user.username }} 的对话</h1>
+                    <p class="page-lead">{% if other_user.student_id %}学号 {{ other_user.student_id }} · {% endif %}信用分 {{ other_user.credit_score if other_user.credit_score is not none else '—' }} · 不能给自己发送私信</p>
+                </div>
+                <a class="btn btn-ghost btn-small" href="{{ url_for('messages') }}"><span aria-hidden="true">←</span> 返回私信列表</a>
+            </div>
+
+            {% if context_item %}
+                <section class="chat-context-card" aria-label="正在咨询的物品">
+                    <a class="item-thumb-link" href="{{ url_for('item_detail', item_id=context_item.id) }}" aria-label="查看「{{ context_item.title }}」详情">
+                        {% if context_item.image_path %}
+                            <img class="item-thumb" src="{{ url_for('static', filename=context_item.image_path) }}" alt="{{ context_item.title }} 的图片">
+                        {% else %}
+                            <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                        {% endif %}
+                    </a>
+                    <div class="chat-context-info">
+                        <span class="chat-context-label">正在咨询的物品</span>
+                        <h2>{{ context_item.title }}</h2>
+                        <p>¥{{ '%.2f'|format(context_item.price) }} · 库存 {{ context_item.stock }} 件 · {{ context_item.status }}</p>
+                    </div>
+                    <a class="btn btn-ghost btn-small" href="{{ url_for('item_detail', item_id=context_item.id) }}">查看详情</a>
+                </section>
+            {% endif %}
+
+            <section class="chat-panel" aria-label="聊天记录与发送消息">
+                <div class="chat-history">
+                    {% if chat_messages %}
+                        {% for message in chat_messages %}
+                            <div class="chat-row {% if message.sender_id == current_user.id %}is-mine{% else %}is-other{% endif %}">
+                                {% if message.sender_id != current_user.id %}
+                                    <span class="chat-avatar" aria-hidden="true">{{ other_user.username[:1] }}</span>
+                                {% endif %}
+                                <div class="chat-message-body">
+                                    {% if message.item_title %}
+                                        <a class="chat-item-ref" href="{{ url_for('item_detail', item_id=message.item_id) }}">物品：{{ message.item_title }}</a>
+                                    {% endif %}
+                                    <div class="chat-bubble"><p>{{ message.content }}</p></div>
+                                    <time class="chat-time">{{ message.created_at.strftime('%Y-%m-%d %H:%M') if message.created_at else '' }}</time>
+                                </div>
+                                {% if message.sender_id == current_user.id %}
+                                    <span class="chat-avatar chat-avatar-mine" aria-hidden="true">{{ current_user.username[:1] }}</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="chat-empty">
+                            <span class="empty-mark" aria-hidden="true">聊</span>
+                            <h3>还没有消息</h3>
+                            <p>{% if context_item %}问问卖家关于「{{ context_item.title }}」的细节吧。{% else %}发送第一条消息，开始对话。{% endif %}</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <form class="chat-composer" method="post" action="{{ url_for('send_message') }}">
+                    <input type="hidden" name="receiver_id" value="{{ other_user.id }}">
+                    {% if context_item %}<input type="hidden" name="item_id" value="{{ context_item.id }}">{% endif %}
+                    <label class="sr-only" for="message-content">输入私信内容</label>
+                    <textarea class="input chat-textarea" id="message-content" name="content" rows="2" maxlength="2000" placeholder="输入消息内容..." required></textarea>
+                    <div class="chat-composer-footer">
+                        <span>{% if context_item %}正在咨询「{{ context_item.title }}」{% else %}发送给 {{ other_user.username }}{% endif %}</span>
+                        <button class="btn btn-primary" type="submit">发送私信</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

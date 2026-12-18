@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的收藏 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-favorites">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page favorites-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>FAVORITES</p>
+                    <h1>我的收藏</h1>
+                    <p class="page-lead">把心仪的物品先收在这里，想好了就把它带回去。</p>
+                </div>
+                <a class="btn btn-primary btn-back-home" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回首页</a>
+            </div>
+
+            <section class="market-panel favorites-panel" aria-labelledby="favorites-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">SAVED ITEMS</p>
+                        <h2 id="favorites-title">收藏的物品</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ favorite_items|length }}</strong> 件</p>
+                </div>
+
+                {% if favorite_items %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="我的收藏列表，可左右滚动查看全部列">
+                        <table class="data-table favorites-table">
+                            <caption class="sr-only">我的收藏列表，包含物品、分类、卖家、价格、库存、状态、收藏时间和操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">物品</th>
+                                    <th scope="col">分类</th>
+                                    <th scope="col">卖家</th>
+                                    <th scope="col">价格</th>
+                                    <th scope="col">库存</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">收藏时间</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in favorite_items %}
+                                    <tr>
+                                        <td class="item-cell">
+                                            <div class="item-main">
+                                                <a class="item-thumb-link" href="{{ url_for('item_detail', item_id=item.id) }}" aria-label="查看「{{ item.title }}」详情">
+                                                    {% if item.image_path %}
+                                                        <img class="item-thumb" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片" loading="lazy">
+                                                    {% else %}
+                                                        <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                                                    {% endif %}
+                                                </a>
+                                                <div class="item-info">
+                                                    <div class="item-title-line">
+                                                        <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                                                    </div>
+                                                    <div class="item-meta-row">
+                                                        <span class="item-id">物品编号 #{{ item.id }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="category-tag">{{ item.category_name }}</span></td>
+                                        <td class="seller-cell">{{ item.seller_name }}</td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(item.price) }}</td>
+                                        <td><span class="stock-chip {% if item.stock <= 0 %}is-empty{% endif %}">{{ item.stock }} 件</span></td>
+                                        <td>
+                                            {% if item.status == '在售' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% elif item.status == '已预订' %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ item.favorited_at.strftime('%Y-%m-%d %H:%M') if item.favorited_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions">
+                                                <a class="btn btn-soft btn-xs" href="{{ url_for('item_detail', item_id=item.id) }}">查看详情</a>
+                                                <form class="inline-form" method="post" action="{{ url_for('buy_item', item_id=item.id) }}">
+                                                    <button class="btn btn-buy btn-xs" type="submit"{% if item.stock <= 0 %} disabled title="库存不足，暂时无法购买"{% endif %}>购买</button>
+                                                </form>
+                                                <form class="inline-form" method="post" action="{{ url_for('favorite_item', item_id=item.id) }}">
+                                                    <button class="btn btn-danger btn-xs" type="submit">取消收藏</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">藏</span>
+                        <h3>还没有收藏任何物品</h3>
+                        <p>在物品详情页或首页点击“收藏”，喜欢的物品就会出现在这里。</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="{{ url_for('index') }}">去逛物品集市</a>
+                            <a class="btn btn-ghost" href="{{ url_for('add_item') }}">＋ 发布物品</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户列表 · 管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>注册用户列表</h1>
+                    <p class="page-lead">查看全部注册用户的用户名、学号、联系方式、信用分与身份，掌握校园集市的用户情况。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="admin-summary" aria-label="用户数据概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">人</span>
+                    <div>
+                        <span class="summary-label">注册用户总数</span>
+                        <strong>{{ user_count }}<small> 人</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">管</span>
+                    <div>
+                        <span class="summary-label">管理员</span>
+                        <strong>{{ all_users|selectattr('is_admin', 'equalto', 1)|list|length }}<small> 人</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">普</span>
+                    <div>
+                        <span class="summary-label">普通用户</span>
+                        <strong>{{ all_users|rejectattr('is_admin', 'equalto', 1)|list|length }}<small> 人</small></strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-users-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">USER MANAGEMENT</p>
+                        <h2 id="admin-users-title">用户列表</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ user_count }}</strong> 位注册用户</p>
+                </div>
+
+                {% if all_users %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="管理员用户列表，可左右滚动查看全部列">
+                        <table class="data-table admin-users-table">
+                            <caption class="sr-only">全部注册用户列表，包含用户 ID、用户名、学号、联系方式、信用分、身份、关联数据和管理操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">用户 ID</th>
+                                    <th scope="col">用户名</th>
+                                    <th scope="col">学号</th>
+                                    <th scope="col">联系方式</th>
+                                    <th scope="col">信用分</th>
+                                    <th scope="col">是否管理员</th>
+                                    <th scope="col">关联数据</th>
+                                    <th scope="col">管理操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in all_users %}
+                                    <tr>
+                                        <td><span class="order-no">#{{ user.id }}</span></td>
+                                        <td>
+                                            <div class="admin-user-cell">
+                                                <span class="buyer-avatar" aria-hidden="true">{{ user.username[:1] }}</span>
+                                                <span class="item-name">{{ user.username }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="time-cell">{{ user.student_id or '—' }}</td>
+                                        <td class="contact-cell">{{ user.contact or '—' }}</td>
+                                        <td><span class="credit-chip">{{ user.credit_score if user.credit_score is not none else '—' }}</span></td>
+                                        <td>
+                                            {% if user.is_admin == 1 %}
+                                                <span class="role-badge role-admin">管理员</span>
+                                            {% else %}
+                                                <span class="role-badge role-member">普通用户</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="admin-related-cell">
+                                            <span>物品 {{ user.item_count }} · 订单 {{ user.order_count }}</span>
+                                            <span>收藏 {{ user.favorite_count }} · 评论 {{ user.comment_count }}</span>
+                                            <span>私信 {{ user.message_count }} · 通知 {{ user.notification_count }} · 申请 {{ user.application_count }}</span>
+                                        </td>
+                                        <td class="actions-cell">
+                                            {% if user.is_admin == 1 %}
+                                                <span class="protected-note">受保护账号</span>
+                                            {% elif user.item_count == 0 and user.order_count == 0 and user.favorite_count == 0 and user.comment_count == 0 and user.message_count == 0 and user.notification_count == 0 and user.application_count == 0 %}
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_delete_user', user_id=user.id) }}" onsubmit="return confirm('确定删除这个用户吗？该用户没有任何业务关联，删除后无法恢复。');">
+                                                    <button class="btn btn-danger btn-xs" type="submit">删除用户</button>
+                                                </form>
+                                            {% else %}
+                                                <button class="btn btn-danger btn-xs" type="button" disabled title="该用户仍有物品、订单、收藏、评论、私信、通知或管理员申请关联，不能删除">有关联，不可删</button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>管理员账号受保护不可删除；普通用户只有在没有任何物品、订单、收藏、评论、私信、通知或管理员申请关联时才可删除。</p>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">人</span>
+                        <h3>还没有注册用户</h3>
+                        <p>当有同学注册后，用户会显示在这里。</p>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

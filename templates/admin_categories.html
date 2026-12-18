@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理 · 管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>分类管理</h1>
+                    <p class="page-lead">新增、修改或删除物品分类。分类名称不能为空且不能重复；仍有物品引用的分类不能删除，也不会级联删除物品。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-categories-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">CATEGORY MANAGEMENT</p>
+                        <h2 id="admin-categories-title">全部分类</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ categories|length }}</strong> 个分类</p>
+                </div>
+
+                <form class="category-add-form" method="post" action="{{ url_for('admin_category_add') }}" aria-label="新增分类">
+                    <label class="sr-only" for="new-category-name">新分类名称</label>
+                    <input class="input" type="text" id="new-category-name" name="name" maxlength="50" placeholder="新分类名称（必填，最多 50 字）" required>
+                    <label class="sr-only" for="new-category-description">分类描述</label>
+                    <input class="input input-desc" type="text" id="new-category-description" name="description" maxlength="100" placeholder="分类描述（选填，最多 100 字）">
+                    <button class="btn btn-primary" type="submit">＋ 新增分类</button>
+                </form>
+
+                {% if categories %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="分类列表，可左右滚动查看全部列">
+                        <table class="data-table admin-categories-table">
+                            <caption class="sr-only">全部分类列表，可直接修改分类名称与描述，查看每个分类下的物品数量并删除空分类</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">分类 ID</th>
+                                    <th scope="col">分类名称</th>
+                                    <th scope="col">分类描述</th>
+                                    <th scope="col">物品数量</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in categories %}
+                                    <tr>
+                                        <td><span class="order-no">#{{ category.id }}</span></td>
+                                        <td>
+                                            <label class="sr-only" for="category-name-{{ category.id }}">分类 {{ category.id }} 名称</label>
+                                            <input class="input input-sm" type="text" id="category-name-{{ category.id }}" name="name" form="category-edit-{{ category.id }}" value="{{ category.name }}" maxlength="50" required>
+                                        </td>
+                                        <td>
+                                            <label class="sr-only" for="category-description-{{ category.id }}">分类 {{ category.id }} 描述</label>
+                                            <input class="input input-sm" type="text" id="category-description-{{ category.id }}" name="description" form="category-edit-{{ category.id }}" value="{{ category.description or '' }}" maxlength="100" placeholder="暂无描述">
+                                        </td>
+                                        <td>
+                                            <span class="stock-chip {% if category.item_count == 0 %}is-empty{% endif %}">{{ category.item_count }} 件物品</span>
+                                        </td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions order-actions">
+                                                <form class="inline-form" id="category-edit-{{ category.id }}" method="post" action="{{ url_for('admin_category_edit', category_id=category.id) }}">
+                                                    <button class="btn btn-soft btn-xs" type="submit">保存修改</button>
+                                                </form>
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_category_delete', category_id=category.id) }}" onsubmit="return confirm('确定删除分类「{{ category.name }}」吗？若该分类下仍有物品，将无法删除。');">
+                                                    <button class="btn btn-danger btn-xs" type="submit">删除</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>删除前系统会检查是否仍有物品引用该分类；若有物品，会提示“该分类下仍有物品，不能删除”，不会删除任何物品。需要先修改或删除该分类下的物品后再删除分类。</p>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">类</span>
+                        <h3>还没有物品分类</h3>
+                        <p>请先在上方表单中新增第一个分类，之后就可以发布物品了。</p>
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

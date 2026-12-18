@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>管理后台</h1>
+                    <p class="page-lead">统一查看物品、用户与订单数据，及时清理不合规物品，维护校园集市的秩序。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="admin-summary" aria-label="平台数据概览">
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">人</span>
+                    <div>
+                        <span class="summary-label">注册用户</span>
+                        <strong>{{ all_users|length }}<small> 人</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">物</span>
+                    <div>
+                        <span class="summary-label">全部物品</span>
+                        <strong>{{ all_items|length }}<small> 件</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon summary-icon-buy" aria-hidden="true">单</span>
+                    <div>
+                        <span class="summary-label">全部订单</span>
+                        <strong>{{ all_orders|length }}<small> 笔</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">额</span>
+                    <div>
+                        <span class="summary-label">订单总额</span>
+                        <strong><small class="currency">¥</small>{{ '%.2f'|format(total_amount) }}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel admin-panel qr-admin-panel" aria-labelledby="admin-qr-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">PAYMENT QR SETTINGS</p>
+                        <h2 id="admin-qr-title">收款码管理</h2>
+                    </div>
+                    <p class="result-summary">仅管理员可更换</p>
+                </div>
+                <div class="qr-admin-layout">
+                    <div class="qr-admin-preview">
+                        {% if qr_info.available %}
+                            <img class="qr-admin-image" src="{{ qr_info.url }}" alt="当前收款码">
+                        {% else %}
+                            <div class="qr-admin-placeholder">
+                                <span class="qr-mark" aria-hidden="true">码</span>
+                                <strong>当前使用占位图</strong>
+                                <small>收银台显示“中间商收款码占位图”</small>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="qr-admin-form">
+                        <h3>更换收款码</h3>
+                        <p class="qr-setting-line">当前配置：<code>{{ qr_info.setting }}</code></p>
+                        <p class="help-text">支持 JPG / JPEG / PNG / WEBP，单张不超过 5MB。上传后保存为 <code>static/uploads/pay_qr_admin.*</code>，并立即同步到收银台。</p>
+                        <form class="qr-upload-form" method="post" action="{{ url_for('admin_update_qr') }}" enctype="multipart/form-data">
+                            <label for="qr_image">选择新的收款码图片</label>
+                            <input class="input file-input" type="file" id="qr_image" name="qr_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                            <button class="btn btn-primary" type="submit">上传并更换收款码</button>
+                        </form>
+                        <p class="help-text">默认读取 <code>static/pay_qr.png</code>；文件不存在时收银台显示占位图。</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-items-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">ITEM REVIEW</p>
+                        <h2 id="admin-items-title">物品审核</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ all_items|length }}</strong> 件物品</p>
+                </div>
+
+                {% if all_items %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="管理员物品列表，可左右滚动查看全部列">
+                        <table class="data-table admin-items-table">
+                            <caption class="sr-only">管理员物品列表，包含缩略图、名称、分类、卖家、价格、库存、状态和发布时间</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">物品</th>
+                                    <th scope="col">分类</th>
+                                    <th scope="col">卖家</th>
+                                    <th scope="col">价格</th>
+                                    <th scope="col">库存</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">发布时间</th>
+                                    <th scope="col">管理操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in all_items %}
+                                    <tr>
+                                        <td class="admin-item-cell">
+                                            <div class="admin-item-wrap">
+                                                {% if item.image_path %}
+                                                    <img class="item-thumb" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片" loading="lazy">
+                                                {% else %}
+                                                    <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                                                {% endif %}
+                                                <div class="admin-item-text">
+                                                    <span class="item-name">{{ item.title }}</span>
+                                                    <span class="item-id">物品编号 #{{ item.id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="category-tag">{{ item.category_name }}</span></td>
+                                        <td class="seller-cell">{{ item.seller_name }}</td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(item.price) }}</td>
+                                        <td><span class="stock-chip {% if item.stock <= 0 %}is-empty{% endif %}">{{ item.stock }} 件</span></td>
+                                        <td>
+                                            {% if item.status == '在售' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% elif item.status == '已预订' %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <form class="inline-form" method="post" action="{{ url_for('admin_delete_item', item_id=item.id) }}" onsubmit="return confirm('确定删除这个不合规物品吗？其关联订单和图片也会一并删除，且无法恢复。');">
+                                                <button class="btn btn-danger btn-xs" type="submit">删除不合规物品</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">物</span>
+                        <h3>当前没有物品</h3>
+                        <p>集市里暂时没有待审核的物品。</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-orders-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">ORDER OVERVIEW</p>
+                        <h2 id="admin-orders-title">订单统计</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ all_orders|length }}</strong> 笔 · 商品 <strong>{{ total_quantity }}</strong> 件</p>
+                </div>
+
+                {% if all_orders %}
+                    <div class="status-tally-list" aria-label="订单状态分布">
+                        {% for status, count in status_counts.items() %}
+                            <span class="status-tally">
+                                {% if status == '待付款' %}
+                                    <span class="status-badge status-pending"><i aria-hidden="true"></i>{{ status }}</span>
+                                {% elif status == '交易成功' %}
+                                    <span class="status-badge status-on"><i aria-hidden="true"></i>{{ status }}</span>
+                                {% elif status == '已拒绝' %}
+                                    <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ status }}</span>
+                                {% elif status == '已失效' %}
+                                    <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ status }}</span>
+                                {% else %}
+                                    <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ status }}</span>
+                                {% endif %}
+                                <strong>{{ count }}</strong>
+                            </span>
+                        {% endfor %}
+                    </div>
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="管理员订单列表，可左右滚动查看全部列">
+                        <table class="data-table admin-orders-table">
+                            <caption class="sr-only">全部订单统计列表，包含订单号、物品、买家、卖家、数量、总价、状态和下单时间</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">订单号</th>
+                                    <th scope="col">物品</th>
+                                    <th scope="col">买家</th>
+                                    <th scope="col">卖家</th>
+                                    <th scope="col">数量</th>
+                                    <th scope="col">总价</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">下单时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in all_orders %}
+                                    <tr>
+                                        <td><span class="order-no">#{{ order.id }}</span></td>
+                                        <td class="order-item-cell">
+                                            <div class="order-item-wrap">
+                                                {% if order.item_image_path %}
+                                                    <img class="order-thumb" src="{{ url_for('static', filename=order.item_image_path) }}" alt="" loading="lazy">
+                                                {% else %}
+                                                    <span class="order-thumb order-thumb-empty" aria-hidden="true">无图</span>
+                                                {% endif %}
+                                                <div class="order-item-text">
+                                                    <span class="item-name">{{ order.item_title }}</span>
+                                                    <span class="item-id">物品编号 #{{ order.item_id }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="seller-cell">{{ order.buyer_name }}</td>
+                                        <td class="seller-cell">{{ order.seller_name }}</td>
+                                        <td><span class="quantity-chip">{{ order.quantity }} 件</span></td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(order.total_price) }}</td>
+                                        <td>
+                                            {% if order.order_status == '待付款' %}
+                                                <span class="status-badge status-pending"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '交易成功' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '已拒绝' %}
+                                                <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% elif order.order_status == '已失效' %}
+                                                <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ order.order_status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ order.order_time.strftime('%Y-%m-%d %H:%M') if order.order_time else '—' }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">单</span>
+                        <h3>还没有订单数据</h3>
+                        <p>当有同学购买物品后，订单会显示在这里并计入统计。</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="admin-users-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">USER MANAGEMENT</p>
+                        <h2 id="admin-users-title">用户管理</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ all_users|length }}</strong> 位用户</p>
+                </div>
+
+                <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="管理员用户列表，可左右滚动查看全部列">
+                    <table class="data-table admin-users-table">
+                        <caption class="sr-only">全部用户列表，包含用户名、学号、联系方式、信用分、身份和关联数据</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">用户 ID</th>
+                                <th scope="col">用户名</th>
+                                <th scope="col">学号</th>
+                                <th scope="col">联系方式</th>
+                                <th scope="col">信用分</th>
+                                <th scope="col">身份</th>
+                                <th scope="col">关联数据</th>
+                                <th scope="col">管理操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in all_users %}
+                                <tr>
+                                    <td><span class="order-no">#{{ user.id }}</span></td>
+                                    <td>
+                                        <div class="admin-user-cell">
+                                            <span class="buyer-avatar" aria-hidden="true">{{ user.username[:1] }}</span>
+                                            <span class="item-name">{{ user.username }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="time-cell">{{ user.student_id or '—' }}</td>
+                                    <td class="contact-cell">{{ user.contact or '—' }}</td>
+                                    <td><span class="credit-chip">{{ user.credit_score if user.credit_score is not none else '—' }}</span></td>
+                                    <td>
+                                        {% if user.is_admin == 1 %}
+                                            <span class="role-badge role-admin">管理员</span>
+                                        {% else %}
+                                            <span class="role-badge role-member">普通用户</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="admin-related-cell">
+                                        <span>物品 {{ user.item_count }} · 订单 {{ user.order_count }}</span>
+                                        <span>收藏 {{ user.favorite_count }} · 评论 {{ user.comment_count }}</span>
+                                        <span>私信 {{ user.message_count }} · 通知 {{ user.notification_count }} · 申请 {{ user.application_count }}</span>
+                                    </td>
+                                    <td class="actions-cell">
+                                        {% if user.is_admin == 1 %}
+                                            <span class="protected-note">受保护账号</span>
+                                        {% elif user.item_count == 0 and user.order_count == 0 and user.favorite_count == 0 and user.comment_count == 0 and user.message_count == 0 and user.notification_count == 0 and user.application_count == 0 %}
+                                            <form class="inline-form" method="post" action="{{ url_for('admin_delete_user', user_id=user.id) }}" onsubmit="return confirm('确定删除这个用户吗？该用户没有任何业务关联，删除后无法恢复。');">
+                                                <button class="btn btn-danger btn-xs" type="submit">删除用户</button>
+                                            </form>
+                                        {% else %}
+                                            <button class="btn btn-danger btn-xs" type="button" disabled title="该用户仍有物品、订单、收藏、评论、私信、通知或管理员申请关联，不能删除">有关联，不可删</button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="table-footnote"><span aria-hidden="true">i</span>管理员账号受保护不可删除；普通用户只有在没有任何物品、订单、收藏、评论、私信、通知或管理员申请关联时才可删除。</p>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

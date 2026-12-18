@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员申请 · 管理后台 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-admin">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page admin-page">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>ADMIN CONSOLE</p>
+                    <h1>管理员申请审批</h1>
+                    <p class="page-lead">查看普通用户提交的管理员申请及理由，通过后该用户将成为管理员，拒绝则保持普通用户身份。</p>
+                </div>
+                <span class="record-chip">当前管理员 · {{ current_user.username }}</span>
+            </div>
+
+            {% include "_admin_nav.html" %}
+
+            <section class="admin-summary" aria-label="申请数据概览">
+                <div class="summary-card summary-card-accent">
+                    <span class="summary-icon" aria-hidden="true">待</span>
+                    <div>
+                        <span class="summary-label">待审批申请</span>
+                        <strong>{{ pending_applications|length }}<small> 条</small></strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-icon" aria-hidden="true">总</span>
+                    <div>
+                        <span class="summary-label">全部申请</span>
+                        <strong>{{ total_count }}<small> 条</small></strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="market-panel admin-panel" aria-labelledby="pending-applications-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">PENDING APPLICATIONS</p>
+                        <h2 id="pending-applications-title">待审批申请</h2>
+                    </div>
+                    <p class="result-summary">共 <strong>{{ pending_applications|length }}</strong> 条</p>
+                </div>
+
+                {% if pending_applications %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="待审批管理员申请列表，可左右滚动查看全部列">
+                        <table class="data-table admin-applications-table">
+                            <caption class="sr-only">待审批管理员申请列表，包含申请编号、申请人、学号、联系方式、申请理由、申请时间和审批操作</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">申请编号</th>
+                                    <th scope="col">申请人</th>
+                                    <th scope="col">学号 / 联系方式</th>
+                                    <th scope="col">申请理由</th>
+                                    <th scope="col">申请时间</th>
+                                    <th scope="col">审批操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for application in pending_applications %}
+                                    <tr>
+                                        <td><span class="order-no">#{{ application.id }}</span></td>
+                                        <td>
+                                            <div class="admin-user-cell">
+                                                <span class="buyer-avatar" aria-hidden="true">{{ application.applicant_name[:1] }}</span>
+                                                <span class="item-name">{{ application.applicant_name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="contact-cell">
+                                            <span>{{ application.student_id or '未填写学号' }}</span>
+                                            <span>{{ application.contact or '未填写联系方式' }}</span>
+                                        </td>
+                                        <td class="application-reason-cell">{{ application.reason or '—' }}</td>
+                                        <td class="time-cell">{{ application.created_at.strftime('%Y-%m-%d %H:%M') if application.created_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions order-actions">
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_approve_application', application_id=application.id) }}" onsubmit="return confirm('确定通过「{{ application.applicant_name }}」的管理员申请吗？通过后该用户将拥有管理后台权限。');">
+                                                    <button class="btn btn-primary btn-xs" type="submit">通过</button>
+                                                </form>
+                                                <form class="inline-form" method="post" action="{{ url_for('admin_reject_application', application_id=application.id) }}" onsubmit="return confirm('确定拒绝「{{ application.applicant_name }}」的管理员申请吗？');">
+                                                    <button class="btn btn-danger btn-xs" type="submit">拒绝</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state admin-empty">
+                        <span class="empty-mark" aria-hidden="true">申</span>
+                        <h3>当前没有待审批的管理员申请</h3>
+                        <p>普通用户在“申请管理员”页面提交申请后，会显示在这里等待审批。</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            {% if processed_applications %}
+                <section class="market-panel admin-panel" aria-labelledby="processed-applications-title">
+                    <div class="section-heading">
+                        <div>
+                            <p class="section-kicker">REVIEW HISTORY</p>
+                            <h2 id="processed-applications-title">已处理申请</h2>
+                        </div>
+                        <p class="result-summary">共 <strong>{{ processed_applications|length }}</strong> 条</p>
+                    </div>
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="已处理管理员申请列表，可左右滚动查看全部列">
+                        <table class="data-table admin-applications-table">
+                            <caption class="sr-only">已处理管理员申请列表，包含申请人、申请理由、审批结果、申请时间、审批时间和审批人</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">申请人</th>
+                                    <th scope="col">申请理由</th>
+                                    <th scope="col">审批结果</th>
+                                    <th scope="col">申请时间</th>
+                                    <th scope="col">审批时间</th>
+                                    <th scope="col">审批人</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for application in processed_applications %}
+                                    <tr>
+                                        <td>
+                                            <div class="admin-user-cell">
+                                                <span class="buyer-avatar" aria-hidden="true">{{ application.applicant_name[:1] }}</span>
+                                                <span class="item-name">{{ application.applicant_name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="application-reason-cell">{{ application.reason or '—' }}</td>
+                                        <td>
+                                            {% if application.status == '已通过' %}
+                                                <span class="status-badge status-on"><i aria-hidden="true"></i>{{ application.status }}</span>
+                                            {% else %}
+                                                <span class="status-badge status-rejected"><i aria-hidden="true"></i>{{ application.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="time-cell">{{ application.created_at.strftime('%Y-%m-%d %H:%M') if application.created_at else '—' }}</td>
+                                        <td class="time-cell">{{ application.reviewed_at.strftime('%Y-%m-%d %H:%M') if application.reviewed_at else '—' }}</td>
+                                        <td class="seller-cell">{{ application.reviewer_name or '—' }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endif %}
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

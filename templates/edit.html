@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>修改物品 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-form">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page">
+            <a class="back-link" href="{{ url_for('index') }}"><span aria-hidden="true">←</span> 返回物品集市</a>
+
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow"><span aria-hidden="true"></span>EDIT AN ITEM</p>
+                    <h1>修改物品信息</h1>
+                    <p class="page-lead">核对并更新物品资料，保存后会立即同步到物品集市。</p>
+                </div>
+                <span class="record-chip">正在编辑 · 物品 #{{ item_id }}</span>
+            </div>
+
+            <div class="form-layout">
+                <form class="item-form form-card" method="post" action="{{ url_for('edit_item', item_id=item_id) }}" enctype="multipart/form-data">
+                    <div class="form-card-head">
+                        <div>
+                            <h2>物品信息</h2>
+                            <p>带 <span class="required">*</span> 的项目为必填项</p>
+                        </div>
+                        <span class="form-step">02 / 修改</span>
+                    </div>
+
+                    {% set chosen_category = form_data.get('category_id', '')|string %}
+                    {% set chosen_status = form_data.get('status', '在售')|string %}
+
+                    <div class="form-grid">
+                        <div class="field field-full">
+                            <label for="title">物品名称 <span class="required" aria-hidden="true">*</span></label>
+                            <input class="input" type="text" id="title" name="title" value="{{ form_data.get('title', '') }}" maxlength="100" placeholder="例如：高等数学同济第七版教材" required autofocus>
+                            <p class="help-text">写清版本、型号或数量，更容易被同学找到。</p>
+                        </div>
+
+                        <div class="field field-full">
+                            <span class="field-label">物品图片</span>
+                            <div class="edit-image-row">
+                                <div class="edit-image-preview">
+                                    {% if current_image %}
+                                        <img class="edit-current-image" src="{{ url_for('static', filename=current_image) }}" alt="{{ form_data.get('title', '物品') }} 当前图片">
+                                    {% else %}
+                                        <span class="edit-image-empty">暂无图片</span>
+                                    {% endif %}
+                                </div>
+                                <div class="edit-image-upload">
+                                    <label for="image">可选替换图片 <span class="optional">选填</span></label>
+                                    <input class="input file-input" type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                    <p class="help-text">不选择新图片时保留当前图片；新图限 JPG / JPEG / PNG / WEBP，且不超过 5MB。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="category_id">物品分类 <span class="required" aria-hidden="true">*</span></label>
+                            <div class="select-wrap">
+                                <select class="input" id="category_id" name="category_id" required>
+                                    <option value="" {% if not chosen_category %}selected{% endif %} disabled>请选择分类</option>
+                                    {% for category in categories %}
+                                        <option value="{{ category.id }}" {% if chosen_category == category.id|string %}selected{% endif %}>{{ category.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <span class="field-label">发布卖家</span>
+                            <div class="locked-field">
+                                <span class="locked-avatar" aria-hidden="true">{{ current_user.username[:1] }}</span>
+                                <span class="locked-copy">
+                                    <strong>{{ current_user.username }}</strong>
+                                    <small>{% if current_user.student_id %}学号 {{ current_user.student_id }} · {% endif %}不可更换卖家</small>
+                                </span>
+                                <span class="locked-tag">发布者</span>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="price">售价 <span class="required" aria-hidden="true">*</span></label>
+                            <div class="input-affix">
+                                <span class="affix" aria-hidden="true">¥</span>
+                                <input class="input" type="number" id="price" name="price" value="{{ form_data.get('price', '') }}" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00" required>
+                            </div>
+                            <p class="help-text">单位：元，最多保留两位小数。</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="stock">库存数量 <span class="required" aria-hidden="true">*</span></label>
+                            <input class="input" type="number" id="stock" name="stock" value="{{ form_data.get('stock', '1') }}" min="0" max="999999" step="1" inputmode="numeric" placeholder="1" required>
+                            <p class="help-text">可出售的件数；库存为 0 时无法购买。</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="item_condition">物品成色 <span class="required" aria-hidden="true">*</span></label>
+                            <input class="input" type="text" id="item_condition" name="item_condition" value="{{ form_data.get('item_condition', '') }}" maxlength="50" placeholder="例如：九成新，少量笔记" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="status">当前状态 <span class="required" aria-hidden="true">*</span></label>
+                            <div class="select-wrap">
+                                <select class="input" id="status" name="status" required>
+                                    {% for status in status_options %}
+                                        <option value="{{ status }}" {% if chosen_status == status %}selected{% endif %}>{{ status }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <p class="help-text">若库存为 0，建议将状态设为“已售出”。</p>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" href="{{ url_for('index') }}">取消</a>
+                        <button class="btn btn-primary btn-submit" type="submit">保存修改 <span aria-hidden="true">→</span></button>
+                    </div>
+                </form>
+
+                <aside class="form-aside" aria-label="修改提示">
+                    <section class="tip-card">
+                        <p class="tip-kicker">BEFORE SAVING</p>
+                        <h2>修改前的小提醒</h2>
+                        <ol class="tip-list">
+                            <li>
+                                <span aria-hidden="true">01</span>
+                                <div>
+                                    <strong>核对名称与成色</strong>
+                                    <p>准确的描述能减少沟通成本，也让集市更可信。</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span aria-hidden="true">02</span>
+                                <div>
+                                    <strong>留意库存与状态</strong>
+                                    <p>买家购买后库存自动减 1，库存归零时状态会变为“已售出”。</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span aria-hidden="true">03</span>
+                                <div>
+                                    <strong>移除物品请走“删除”</strong>
+                                    <p>删除会先清理该物品的关联订单；仅修改资料不会清理订单。</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </section>
+                    <div class="aside-note">
+                        <span class="aside-note-label">演示提示</span>
+                        <p>保存后会用 <code>UPDATE</code> 更新 <code>items</code> 表中编号为 #{{ item_id }} 的记录；未上传新图时 <code>image_path</code> 保持原值。</p>
+                    </div>
+                </aside>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

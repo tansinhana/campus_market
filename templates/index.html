@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物品集市 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-home">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main>
+            {% if latest_announcement %}
+                <section class="announcement-banner-wrap" aria-label="最新公告">
+                    <a class="announcement-banner" href="{{ url_for('announcements') }}" title="点击查看全部公告">
+                        <span class="announcement-banner-badge" aria-hidden="true">公告</span>
+                        <span class="announcement-banner-main">
+                            <span class="announcement-banner-head">
+                                <strong class="announcement-banner-title">{{ latest_announcement.title }}</strong>
+                                <time class="announcement-banner-time">{{ latest_announcement.created_at.strftime('%Y-%m-%d %H:%M') if latest_announcement.created_at else '' }}</time>
+                            </span>
+                            <span class="announcement-banner-summary">{{ latest_announcement.content|truncate(120, True, '…') }}</span>
+                        </span>
+                        <span class="announcement-banner-more">查看全部公告{% if active_announcement_count %}（{{ active_announcement_count }}）{% endif %} <span aria-hidden="true">→</span></span>
+                    </a>
+                </section>
+            {% endif %}
+
+            <section class="hero" aria-labelledby="hero-title">
+                <div class="hero-copy">
+                    <p class="eyebrow"><span aria-hidden="true"></span>校园闲置流转站</p>
+                    <h1 id="hero-title">让闲置，<em>遇见</em><br>下一位同学。</h1>
+                    <p class="hero-lead">教材、数码、生活好物……把用不上的东西交给需要的人，让每一件旧物都在校园里开启新的故事。</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-accent btn-large" href="{{ url_for('add_item') }}">＋ 发布物品</a>
+                        <a class="btn btn-ghost btn-large" href="{{ url_for('orders') }}">查看订单 <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+
+                <aside class="hero-board" aria-label="集市速览">
+                    <div class="board-top">
+                        <span class="board-label">集市速览</span>
+                        <span class="live-pill"><i aria-hidden="true"></i>实时数据</span>
+                    </div>
+                    <p class="board-number">{{ stats.item_count }}<small>件好物</small></p>
+                    <p class="board-caption">已收录的校园闲置</p>
+                    <div class="board-stats">
+                        <div>
+                            <span>可购库存</span>
+                            <strong>{{ stats.total_stock|int }}<small> 件</small></strong>
+                        </div>
+                        <div>
+                            <span>物品分类</span>
+                            <strong>{{ categories|length }}<small> 类</small></strong>
+                        </div>
+                    </div>
+                    <p class="board-note"><span aria-hidden="true">i</span>下单后请在 20 分钟内完成模拟支付，付款前不扣库存；付款成功后等待卖家确认，确认后交易成功。</p>
+                </aside>
+            </section>
+
+            <section class="market-panel" aria-labelledby="market-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-kicker">MARKET SHELF</p>
+                        <h2 id="market-title">正在流转的好物</h2>
+                    </div>
+                    <p class="result-summary">
+                        {% if keyword or selected_category is not none %}
+                            筛选到 <strong>{{ items|length }}</strong> 件在售物品{% if sold_items %}，另有 <strong>{{ sold_items|length }}</strong> 件历史商品{% endif %}
+                        {% else %}
+                            在售 <strong>{{ items|length }}</strong> 件{% if sold_items %} · 历史商品 <strong>{{ sold_items|length }}</strong> 件{% endif %}
+                        {% endif %}
+                    </p>
+                </div>
+
+                <form class="filter-bar" method="get" action="{{ url_for('index') }}" role="search">
+                    <div class="field">
+                        <label for="keyword">搜索物品</label>
+                        <div class="search-control">
+                            <input class="input" type="search" id="keyword" name="keyword" value="{{ keyword }}" placeholder="输入物品名称，如：教材、台灯" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="category_id">按分类筛选</label>
+                        <div class="select-wrap">
+                            <select class="input" id="category_id" name="category_id">
+                                <option value="">全部分类</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-primary" type="submit">搜索</button>
+                        {% if keyword or selected_category is not none %}
+                            <a class="btn btn-link" href="{{ url_for('index') }}">清除条件</a>
+                        {% endif %}
+                    </div>
+                </form>
+
+                {% if items %}
+                    <p class="scroll-hint"><span aria-hidden="true">↔</span> 左右滑动查看完整表格</p>
+                    <div class="table-wrap" tabindex="0" role="region" aria-label="在售物品列表，可左右滚动查看全部列">
+                        <table class="data-table items-table">
+                            <caption class="sr-only">校园二手在售物品列表，包含图片、分类、卖家、价格、库存、成色、状态和发布时间</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">物品名称</th>
+                                    <th scope="col">分类</th>
+                                    <th scope="col">卖家</th>
+                                    <th scope="col">价格</th>
+                                    <th scope="col">库存</th>
+                                    <th scope="col">成色</th>
+                                    <th scope="col">状态</th>
+                                    <th scope="col">发布时间</th>
+                                    <th scope="col">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                    <tr>
+                                        <td class="item-cell">
+                                            <div class="item-main">
+                                                <a class="item-thumb-link" href="{{ url_for('item_detail', item_id=item.id) }}" aria-label="查看「{{ item.title }}」详情">
+                                                    {% if item.image_path %}
+                                                        <img class="item-thumb" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片" loading="lazy">
+                                                    {% else %}
+                                                        <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                                                    {% endif %}
+                                                </a>
+                                                <div class="item-info">
+                                                    <div class="item-title-line">
+                                                        <span class="item-index" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>
+                                                        <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                                                    </div>
+                                                    <div class="item-meta-row">
+                                                        <span class="item-id">物品编号 #{{ item.id }}</span>
+                                                        <span class="favorite-count" title="收藏人数"><span aria-hidden="true">♥</span> {{ item.favorite_count }} 人收藏</span>
+                                                        <form class="inline-form favorite-inline-form" method="post" action="{{ url_for('favorite_item', item_id=item.id) }}">
+                                                            <button class="favorite-mini-btn{% if item.is_favorited %} is-favorited{% endif %}" type="submit" aria-pressed="{{ 'true' if item.is_favorited else 'false' }}">{{ '已收藏' if item.is_favorited else '收藏' }}</button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="category-tag">{{ item.category_name }}</span></td>
+                                        <td class="seller-cell">
+                                            <span class="seller-name">{{ item.seller_name }}</span>
+                                            {% if current_user and item.seller_id == current_user.id %}
+                                                <span class="owner-tag">我发布的</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="price-cell">¥{{ '%.2f'|format(item.price) }}</td>
+                                        <td>
+                                            <span class="stock-chip {% if item.stock <= 0 %}is-empty{% endif %}">{{ item.stock }} 件</span>
+                                        </td>
+                                        <td class="condition-cell">{{ item.item_condition or '—' }}</td>
+                                        <td>
+                                            <span class="status-badge status-on"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                        </td>
+                                        <td class="time-cell">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '—' }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions">
+                                                <form class="inline-form" method="post" action="{{ url_for('place_order', item_id=item.id) }}">
+                                                    <button class="btn btn-soft btn-xs" type="submit">下单</button>
+                                                </form>
+                                                <form class="inline-form" method="post" action="{{ url_for('buy_item', item_id=item.id) }}">
+                                                    <button class="btn btn-buy btn-xs" type="submit">购买</button>
+                                                </form>
+                                                {% if current_user and item.seller_id == current_user.id %}
+                                                    <a class="btn btn-soft btn-xs" href="{{ url_for('edit_item', item_id=item.id) }}">修改</a>
+                                                    <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('确定删除这个物品吗？其关联订单也会一并删除，且无法恢复。');">
+                                                        <button class="btn btn-danger btn-xs" type="submit">删除</button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-footnote"><span aria-hidden="true">i</span>“下单”和“购买”都会先在收银台生成 20 分钟内有效的待付款订单，付款成功前不扣库存；若不继续付款，订单会自动失效。</p>
+                {% else %}
+                    <div class="empty-state">
+                        <span class="empty-mark" aria-hidden="true">寻</span>
+                        {% if keyword or selected_category is not none %}
+                            <h3>没有找到符合条件的在售物品</h3>
+                            <p>换一个关键词或分类试试；已售出的历史商品在下方折叠区，也可以把闲置发布上来。</p>
+                            <div class="empty-actions">
+                                <a class="btn btn-primary" href="{{ url_for('index') }}">查看全部在售物品</a>
+                                <a class="btn btn-ghost" href="{{ url_for('add_item') }}">＋ 发布物品</a>
+                            </div>
+                        {% else %}
+                            <h3>当前没有在售物品</h3>
+                            <p>成为第一位发布闲置的同学，让好物流动起来；已售出的物品保留在下方历史区。</p>
+                            <div class="empty-actions">
+                                <a class="btn btn-primary" href="{{ url_for('add_item') }}">＋ 发布第一件物品</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if sold_items %}
+                    <details class="sold-fold">
+                        <summary>
+                            <span class="sold-fold-title">已售出 / 历史商品</span>
+                            <span class="sold-fold-count">{{ sold_items|length }} 件</span>
+                            <span class="sold-fold-hint">点击展开查看</span>
+                        </summary>
+                        <p class="sold-fold-note">以下物品已售出、已预订或库存为 0，不再支持下单购买；点击物品名称仍可查看详情与评论。</p>
+                        <div class="table-wrap" tabindex="0" role="region" aria-label="已售出与历史商品列表，可左右滚动查看全部列">
+                            <table class="data-table items-table sold-table">
+                                <caption class="sr-only">已售出与历史商品列表，包含物品名称、分类、卖家、价格、库存、状态和发布时间</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">物品名称</th>
+                                        <th scope="col">分类</th>
+                                        <th scope="col">卖家</th>
+                                        <th scope="col">价格</th>
+                                        <th scope="col">库存</th>
+                                        <th scope="col">状态</th>
+                                        <th scope="col">发布时间</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in sold_items %}
+                                        <tr>
+                                            <td class="item-cell">
+                                                <div class="item-main">
+                                                    <a class="item-thumb-link" href="{{ url_for('item_detail', item_id=item.id) }}" aria-label="查看「{{ item.title }}」详情">
+                                                        {% if item.image_path %}
+                                                            <img class="item-thumb" src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.title }} 的图片" loading="lazy">
+                                                        {% else %}
+                                                            <span class="item-thumb item-thumb-empty" aria-label="暂无图片">暂无图片</span>
+                                                        {% endif %}
+                                                    </a>
+                                                    <div class="item-info">
+                                                        <div class="item-title-line">
+                                                            <a class="item-name item-title-link" href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.title }}</a>
+                                                        </div>
+                                                        <div class="item-meta-row">
+                                                            <span class="item-id">物品编号 #{{ item.id }}</span>
+                                                            <span class="favorite-count" title="收藏人数"><span aria-hidden="true">♥</span> {{ item.favorite_count }} 人收藏</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><span class="category-tag">{{ item.category_name }}</span></td>
+                                            <td class="seller-cell">
+                                                <span class="seller-name">{{ item.seller_name }}</span>
+                                                {% if current_user and item.seller_id == current_user.id %}
+                                                    <span class="owner-tag">我发布的</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="price-cell">¥{{ '%.2f'|format(item.price) }}</td>
+                                            <td><span class="stock-chip {% if item.stock <= 0 %}is-empty{% endif %}">{{ item.stock }} 件</span></td>
+                                            <td>
+                                                {% if item.status == '在售' %}
+                                                    <span class="status-badge status-sold"><i aria-hidden="true"></i>无库存</span>
+                                                {% elif item.status == '已预订' %}
+                                                    <span class="status-badge status-reserved"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                                {% else %}
+                                                    <span class="status-badge status-sold"><i aria-hidden="true"></i>{{ item.status }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="time-cell">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '—' }}</td>
+                                            <td class="actions-cell">
+                                                <div class="row-actions">
+                                                    <a class="btn btn-soft btn-xs" href="{{ url_for('item_detail', item_id=item.id) }}">查看详情</a>
+                                                    <button class="btn btn-buy btn-xs" type="button" disabled title="已售出或库存不足，不可购买">不可购买</button>
+                                                    {% if current_user and item.seller_id == current_user.id %}
+                                                        <a class="btn btn-soft btn-xs" href="{{ url_for('edit_item', item_id=item.id) }}">修改</a>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>

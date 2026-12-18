@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · 校园二手交易管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-auth">
+    <div class="site-shell">
+        {% include "_header.html" %}
+
+        <main class="inner-page auth-page">
+            <div class="auth-layout">
+                <aside class="auth-showcase" aria-label="登录后可以做什么">
+                    <p class="eyebrow"><span aria-hidden="true"></span>WELCOME BACK</p>
+                    <h1>欢迎回到<br><em>校园集市</em>。</h1>
+                    <p class="auth-showcase-lead">登录后，发布你的闲置、选购心仪的好物，并在专属订单页里看见每一次流转。</p>
+                    <ul class="auth-benefits">
+                        <li>
+                            <span aria-hidden="true">01</span>
+                            <div>
+                                <strong>发布闲置</strong>
+                                <p>卖家自动绑定当前账号，不再手工选择。</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span aria-hidden="true">02</span>
+                            <div>
+                                <strong>购买好物</strong>
+                                <p>买家自动记为你，库存与订单仍由事务保障。</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span aria-hidden="true">03</span>
+                            <div>
+                                <strong>查看订单</strong>
+                                <p>只看与我相关的买入与卖出记录。</p>
+                            </div>
+                        </li>
+                    </ul>
+                    <p class="auth-quote">“让每一件旧物，都在校园里遇见新的故事。”</p>
+                </aside>
+
+                <section class="auth-card" aria-labelledby="login-title">
+                    <div class="auth-card-head">
+                        <p class="auth-kicker">MEMBER SIGN IN</p>
+                        <h2 id="login-title">登录账号</h2>
+                        <p>使用注册时的用户名和密码，继续你的集市之旅。</p>
+                    </div>
+
+                    <form class="auth-form" method="post" action="{{ url_for('login') }}">
+                        <div class="field">
+                            <label for="username">用户名</label>
+                            <input class="input" type="text" id="username" name="username" value="{{ form_data.get('username', '') }}" maxlength="50" autocomplete="username" placeholder="请输入用户名" required autofocus>
+                        </div>
+                        <div class="field">
+                            <label for="password">密码</label>
+                            <input class="input" type="password" id="password" name="password" autocomplete="current-password" placeholder="请输入密码" required>
+                        </div>
+                        <button class="btn btn-primary btn-large auth-submit" type="submit">登录 <span aria-hidden="true">→</span></button>
+                    </form>
+
+                    <p class="auth-switch">还没有账号？<a href="{{ url_for('register') }}">立即注册</a></p>
+
+                    <div class="auth-demo-note">
+                        <span class="auth-demo-icon" aria-hidden="true">i</span>
+                        <div>
+                            <strong>课程演示账号</strong>
+                            <p>原有用户与管理员 <code>admin</code> 的默认密码均为 <code>123456</code>。</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>校园二手交易管理系统</span>
+            <span>Flask · PyMySQL · MySQL</span>
+        </footer>
+    </div>
+</body>
+</html>
